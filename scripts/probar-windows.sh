@@ -19,7 +19,9 @@ disco "create vdisk file=$v maximum=3072 type=expandable`nselect vdisk file=$v`n
 try {
   if((Get-Volume V).FileSystemLabel -ne 'Diskspace'){throw 'no se ha creado el disco virtual'}
   New-Item -ItemType Directory V:\bin,V:\tmp | Out-Null; tar -xzf C:\diskspace-test\pruebas.tgz -C V:\bin
-  $env:TEMP='V:\tmp'; $env:TMP='V:\tmp'; $env:DISKSPACE_BIN='V:\bin\diskspace.exe'; Set-Location V:\tmp
+  # Nombre corto, como en los equipos de GitHub.
+  fsutil 8dot3name set V: 0 | Out-Null; New-Item -ItemType Directory 'V:\temporal con nombre largo' | Out-Null
+  $env:TEMP=(New-Object -ComObject Scripting.FileSystemObject).GetFolder('V:\temporal con nombre largo').ShortPath; $env:TMP=$env:TEMP; "Temporales en $env:TEMP"; $env:DISKSPACE_BIN='V:\bin\diskspace.exe'; Set-Location V:\tmp
   $j=Get-ChildItem V:\bin\*-*.exe | % { $s="V:\$($_.BaseName).txt"; $p=Start-Process $_.FullName -ArgumentList '--test-threads=2' -NoNewWindow -PassThru -RedirectStandardOutput $s -RedirectStandardError "$s.err"; $null=$p.Handle; [pscustomobject]@{p=$p;s=$s;n=$_.BaseName} }
   $mal=0
   foreach($x in $j){ if(!$x.p.WaitForExit(240000)){$x.p.Kill(); $x.p.WaitForExit()}; if($x.p.ExitCode){$mal++}; "== $($x.n): sale $($x.p.ExitCode)"; Get-Content $x.s -Encoding utf8 | ? {$_ -notmatch '\.\.\. ok$' -and $_} }

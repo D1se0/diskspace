@@ -56,6 +56,8 @@ function huella() {
 /** Qué falta y qué sobra respecto al principio. */
 const cambios = () => { const ya = huella(); return [...antes.filter((x) => !ya.includes(x)).map((x) => `falta ${x}`), ...ya.filter((x) => !antes.includes(x)).map((x) => `sobra ${x}`)] }
 
+/** Límites de velocidad: en un equipo compartido (CI) solo avisan, porque miden la máquina y no la app. */
+const rapido = (ok, m) => { if (ok) return; if (!process.env.CI) assert.fail(m); console.log(`::warning::Más lento de lo previsto: ${m}`) }
 let mal = 0
 async function prueba(nombre, f) {
   const t = performance.now()
@@ -91,7 +93,8 @@ await prueba('arranque', async () => {
   await js('localStorage.setItem("idioma","es"); localStorage.setItem("leyenda-vista","1"); location.reload()')
   await hasta('la elección', () => js('return document.querySelectorAll(".eleccion li").length && document.documentElement.lang === "es"'))
   const ms = win ? Math.round(listo - win.nacio()) : desdeNacer(listo)
-  assert.ok(ms > 0 && ms < 2000, `${ms} ms`)
+  assert.ok(ms > 0, `${ms} ms`)
+  rapido(ms < 2000, `arranque en ${ms} ms`)
   return `${ms} ms desde que nace el proceso hasta poder elegir`
 })
 const antes = huella()
@@ -113,7 +116,7 @@ await prueba(`fluidez en ${win ? 'WebView2' : 'WebKitGTK'}`, async () => {
     setTimeout(() => { sigue = false; if (!!document.querySelector('.titular.abierto') !== (a === 'abrir')) return fin(['no respondió']); const d = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y); fin([d.length, d[Math.floor(d.length * .5)], d.at(-1)]) }, 700)`, accion)
   const r = [], peores = []
   for (const a of ['abrir', 'volver', 'abrir', 'volver']) { const [n, m, p] = await mide(a); assert.equal(typeof n, 'number', n); peores.push(p); r.push(`${a} ${n} fotogramas, mediana ${m.toFixed(0)}, peor ${p.toFixed(0)} ms`) }
-  assert.ok(Math.max(...peores) < 100, r.join('; '))
+  rapido(Math.max(...peores) < 100, r.join('; '))
   return r.join('; ')
 })
 await prueba('abrir una capa enseña sus partes con nombre', async () => {

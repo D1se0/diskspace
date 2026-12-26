@@ -1,0 +1,6 @@
+# Se parece a un equipo de GitHub Actions: usuario normal con sudo, Docker y un navegador.
+FROM diskspace-build
+RUN apt-get update && apt-get install -y --no-install-recommends docker-cli python3 python3-yaml sudo chromium jq && rm -rf /var/lib/apt/lists/* \
+ && rustup component add llvm-tools && /usr/sbin/useradd -m -u 1001 runner && echo 'runner ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/runner \
+ && chown -R runner /opt/cargo /opt/rustup
+ENV CI=true PATH=/opt/cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin

@@ -13,7 +13,7 @@ mal=0
 for crate in core classify clean dupes; do
   # Cada una se mide con sus propias pruebas.
   otra="$(echo 'core|classify|clean|dupes' | sed -E "s/(^|\|)$crate(\||$)/|/; s/^\||\|$//g")"
-  exe="$(cargo test --no-run -p "diskspace-$crate" --lib 2>&1 | sed -n 's/.*(\(.*\)).*/\1/p' | tail -1)"
+  exe="$(realpath "$(cargo test --no-run -p "diskspace-$crate" --lib 2>&1 | sed -n 's/.*(\(.*\)).*/\1/p' | tail -1)")"
   # Sin privilegios: el administrador puede leer lo que la prueba prohíbe.
   sin=(); [ "$(id -u)" != 0 ] || { chmod 777 "$dir"; sin=(setpriv --reuid 65534 --regid 65534 --clear-groups); }
   (cd "crates/diskspace-$crate" && LLVM_PROFILE_FILE="$dir/$crate-%p.profraw" "${sin[@]}" "$exe" --skip export_bindings) || { echo "las pruebas fallan"; exit 1; }

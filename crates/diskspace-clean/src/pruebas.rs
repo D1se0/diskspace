@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
 /// Un proceso recién lanzado comparte un instante los archivos que otra prueba
 /// tenga abiertos. Lanzar y escribir se turnan.
@@ -340,7 +340,7 @@ fn lo_abierto_se_omite() {
     let b = Banco::nuevo();
     let f = b.archivo("d/a", "uno");
     let mut t = b.taller();
-    let hijo = Mutex::new(None);
+    let hijo = std::sync::Mutex::new(None);
     let o = b.hacer(&mut t, &[f.parent().unwrap()], Modo::Papelera, || {
         *hijo.lock().unwrap() = Some(lanzar(|| diskspace_pruebas::mantener_abierto(&f)).unwrap());
     });

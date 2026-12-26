@@ -6,7 +6,7 @@ set -euo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 exe="$(realpath "$1")"
 salida="$(realpath "${2:-$(mktemp -d)}")"
-docker run --rm --network none -v "$raiz":/src:ro -v "$exe":/app/diskspace:ro -v "$salida":/o diskspace-build bash -c '
+docker run --rm --network none -e CI -v "$raiz":/src:ro -v "$exe":/app/diskspace:ro -v "$salida":/o diskspace-build bash -c '
   set -e
   export HOME=/home/ana LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:9 TAURI_AUTOMATION=true TAURI_WEBVIEW_AUTOMATION=true
   /src/scripts/carpeta-inventada.sh $HOME

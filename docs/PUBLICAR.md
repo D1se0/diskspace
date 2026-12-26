@@ -2,7 +2,7 @@
 
 El flujo `.github/workflows/publicar.yml` crea todos los paquetes al subir una etiqueta, los instala y abre en Linux y Windows y, si todo va bien, **publica la versión**. Si algo falla, no sale nada. Para aprobar cada versión a mano, exige tu visto bueno en el entorno `publicar`.
 
-> **Sin verificar:** el flujo no se ha ejecutado nunca, porque aún no hay repositorio remoto ni certificados. Los paquetes de Linux y los instaladores de Windows sí se han creado con los mismos scripts en local.
+> Antes de subir nada, ensaya los pasos en tu equipo: `./scripts/ensayar-ci.sh ci calidad`, `./scripts/ensayar-ci.sh web construir` y `./scripts/ensayar-ci.sh publicar comprobar v0.1.0`.
 
 ## Una sola vez
 

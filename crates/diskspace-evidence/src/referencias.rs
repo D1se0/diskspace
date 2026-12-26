@@ -39,9 +39,40 @@ pub(crate) fn enlaces(a: &Arbol) -> Vec<Referencia> {
             let destino = std::fs::read_link(&origen).ok()?;
             let madre = origen.parent()?;
             let destino = con_prefijo(plana(&madre.join(destino)));
-            (!destino.starts_with(madre)).then_some(Referencia { destino, origen })
+            let real = como_en_disco(&destino, a.raiz());
+            let v: Vec<_> = [Some(destino), real]
+                .into_iter()
+                .flatten()
+                .filter(|d| !d.starts_with(madre))
+                .map(|destino| Referencia {
+                    destino,
+                    origen: origen.clone(),
+                })
+                .collect();
+            Some(v)
         })
+        .flatten()
         .collect()
+}
+
+/// En Windows un enlace puede nombrar su destino en corto (`PROGRA~1`) o con otras
+/// mayúsculas. Solo se consulta la unidad analizada, que ya se sabe que responde.
+#[cfg(windows)]
+fn como_en_disco(destino: &Path, raiz: &Path) -> Option<PathBuf> {
+    let unidad = |r: &Path| {
+        r.components()
+            .next()
+            .map(|c| c.as_os_str().to_ascii_lowercase())
+    };
+    if unidad(destino) != unidad(raiz) {
+        return None;
+    }
+    destino.canonicalize().ok().filter(|r| r != destino)
+}
+
+#[cfg(not(windows))]
+fn como_en_disco(_: &Path, _: &Path) -> Option<PathBuf> {
+    None
 }
 
 /// Windows devuelve el destino como `C:\…`, pero el árbol usa `\\?\C:\…`. No se

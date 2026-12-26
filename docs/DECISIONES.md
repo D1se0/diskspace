@@ -91,3 +91,5 @@
 | 87 | La web vive en `web/`, en el mismo repositorio | Lo pidió su autor. Lee las reglas y los documentos directamente, sin copias que se queden viejas |
 | 88 | La versión se publica sola si los paquetes se instalan y se abren en Linux y Windows | Sustituye al borrador revisado a mano. Quien quiera revisarla puede exigir su aprobación en el entorno |
 | 89 | Las descargas no incluyen macOS | Nadie ha ejecutado la app en un Mac. Se activa con una variable cuando se pruebe |
+| 90 | Los flujos de GitHub se ensayan antes en local | `ensayar-ci.sh` lee los pasos del propio flujo: no hay dos versiones que mantener. Encontró tres fallos que los contenedores habituales tapaban |
+| 91 | Un enlace se compara también con su destino real en Windows | Podía nombrarlo en corto o con otras mayúsculas, y la carpeta enlazada salía como «Listo» |
