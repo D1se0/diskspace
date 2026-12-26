@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diskspace</title>
+    <meta name="description" content="" />
+    <meta name="theme-color" content="#e4e9e7" />
+    <link rel="icon" href="%BASE_URL%icono.svg" type="image/svg+xml" />
+    <!--cabeza-->
+    <script>
+      // Sin JavaScript, o si algo falla al cargar, el texto se ve igual.
+      document.documentElement.classList.add('js')
+      setTimeout(function () { if (!window.lista) document.documentElement.classList.remove('js') }, 5000)
+    </script>
+    <script type="module" src="/src/cliente.tsx"></script>
+  </head>
+  <body class="luz">
+    <a class="salto" href="#contenido">Saltar al contenido</a>
+    <div id="raiz"><!--cuerpo--></div>
+  </body>
+</html>

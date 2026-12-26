@@ -1,0 +1,42 @@
+# Publica la carpeta `web/` en GitHub Pages: https://d1se0.github.io/diskspace/
+name: Web
+on:
+  push: { branches: [main] }
+  # Al salir una versión, la web pasa a ofrecer sus descargas.
+  workflow_run: { workflows: [Publicar], types: [completed] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: pages, cancel-in-progress: false }
+
+jobs:
+  construir:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 40 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: "*/**/package-lock.json" }
+      - run: npm ci && npm ci --prefix ../apps/desktop
+      - { name: La interfaz real de la app, run: npm run app }
+      - name: Cambios y versiones publicadas
+        run: npm run actividad
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+      - run: npm run build
+      - run: npm run tipos && npm run lint && npm test
+      - name: Recorridos en un navegador real
+        run: CHROMIUM="$(command -v google-chrome || command -v chromium)" npm run recorridos
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: web/dist }
+
+  desplegar:
+    needs: construir
+    runs-on: ubuntu-24.04
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.web.outputs.page_url }}" }
+    steps:
+      - id: web
+        uses: actions/deploy-pages@v5

@@ -1,5 +1,5 @@
-# Prepara una versión al subir una etiqueta vX.Y.Z. El resultado es un borrador:
-# nadie lo recibe hasta que una persona lo revisa y lo publica. Guía: docs/PUBLICAR.md
+# Publica una versión al subir una etiqueta vX.Y.Z: crea los paquetes, los instala y abre
+# en sistemas limpios y, solo si todo va bien, publica la versión. Guía: docs/PUBLICAR.md
 name: Publicar
 on:
   push: { tags: ["v[0-9]+.[0-9]+.[0-9]+"] }
@@ -92,8 +92,10 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: paquetes-windows, path: paquetes/*, if-no-files-found: error }
 
+  # Sin probar en un Mac: no se ofrece mientras no se active a propósito.
   macos:
     needs: comprobar
+    if: vars.DISKSPACE_MACOS == 'si'
     runs-on: macos-latest
     environment: publicar
     steps:
@@ -159,8 +161,51 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: paquetes-macos, path: paquetes/*, if-no-files-found: error }
 
-  borrador:
-    needs: [linux, windows, macos]
+  probar-linux:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: p, name: paquetes-linux }
+      - name: Instalar, abrir y quitar el .deb; abrir el AppImage; usar la terminal
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb ./p/*.deb
+          abre() { r=0; timeout 15 xvfb-run -a "$@" || r=$?; [ "$r" = 124 ] || { echo "Se cerró sola con código $r" >&2; exit 1; }; }
+          abre diskspace-desktop
+          sudo apt-get remove -y diskspace
+          if command -v diskspace-desktop; then echo 'Queda el programa' >&2; exit 1; fi
+          chmod +x p/*.AppImage; export APPIMAGE_EXTRACT_AND_RUN=1; abre ./p/*.AppImage
+          tar -xzf p/diskspace-terminal-linux-x86_64.tar.gz && ./diskspace --version && ./diskspace scan p
+      - name: Instalar y quitar el .rpm en Fedora
+        run: |
+          docker run --rm -v "$PWD/p:/p:ro" fedora:43 bash -c '
+            set -e; dnf install -y /p/*.rpm; ! ldd "$(command -v diskspace-desktop)" | grep "not found"; dnf remove -y diskspace'
+
+  probar-windows:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: p, name: paquetes-windows }
+      - name: Instalar, abrir y quitar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $i = Start-Process (Get-Item p/*_x64-setup.exe) -ArgumentList '/S' -Wait -PassThru
+          if ($i.ExitCode) { throw "El instalador termina con $($i.ExitCode)" }
+          $d = Join-Path $env:LOCALAPPDATA 'Diskspace'
+          $app = Start-Process "$d\diskspace-desktop.exe" -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw "La app se cerró sola con $($app.ExitCode)" }
+          Stop-Process -Id $app.Id; Start-Sleep 3
+          Start-Process "$d\uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 10
+          if (Test-Path "$d\diskspace-desktop.exe") { throw 'Queda el programa' }
+          & (Get-Item p/diskspace-terminal-windows-x86_64.exe) --version
+          if ($LASTEXITCODE) { throw 'La terminal falla' }
+
+  lanzar:
+    needs: [probar-linux, probar-windows, macos]
+    if: "!cancelled() && needs.probar-linux.result == 'success' && needs.probar-windows.result == 'success' && contains(fromJSON('[\"success\", \"skipped\"]'), needs.macos.result)"
     runs-on: ubuntu-24.04
     permissions: { contents: write, id-token: write, attestations: write }
     steps:
@@ -175,7 +220,11 @@ jobs:
             node scripts/publicar.mjs novedad salida "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           fi
           (cd salida && sha256sum -- * > SHA256SUMS)
-          node scripts/publicar.mjs notas > notas.md
-          gh release create "$GITHUB_REF_NAME" salida/* --draft --verify-tag --title "Diskspace ${GITHUB_REF_NAME#v}" --notes-file notas.md
+          notas="docs/versiones/${GITHUB_REF_NAME#v}.md"
+          [ -f "$notas" ] || { node scripts/publicar.mjs notas > notas.md; notas=notas.md; }
+          gh release create "$GITHUB_REF_NAME" salida/* --draft --verify-tag --title "Diskspace ${GITHUB_REF_NAME#v}" --notes-file "$notas"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with: { subject-checksums: salida/SHA256SUMS }
+      - name: Publicar
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest

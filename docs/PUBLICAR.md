@@ -1,6 +1,6 @@
 # Publicar una versión
 
-El flujo `.github/workflows/publicar.yml` crea todos los paquetes al subir una etiqueta y los deja en un **borrador**. Nadie recibe nada hasta que lo publiques a mano.
+El flujo `.github/workflows/publicar.yml` crea todos los paquetes al subir una etiqueta, los instala y abre en Linux y Windows y, si todo va bien, **publica la versión**. Si algo falla, no sale nada. Para aprobar cada versión a mano, exige tu visto bueno en el entorno `publicar`.
 
 > **Sin verificar:** el flujo no se ha ejecutado nunca, porque aún no hay repositorio remoto ni certificados. Los paquetes de Linux y los instaladores de Windows sí se han creado con los mismos scripts en local.
 
@@ -40,6 +40,7 @@ Crea el entorno `publicar`, exige en él tu aprobación y guarda ahí los secret
 | `DISKSPACE_ACTUALIZACIONES` | `https://github.com/<dueño>/<repositorio>/releases/latest/download/latest.json` |
 | `DISKSPACE_CLAVE_PUBLICA` | Contenido de `diskspace.key.pub` |
 | `DISKSPACE_WIN_SELLO` o `DISKSPACE_WIN_ORDEN` | Paso 2 |
+| `DISKSPACE_MACOS` | `si` para crear también los paquetes de macOS, sin probar en un Mac |
 
 Protege también las etiquetas `v*`. Con esa dirección, la app solo ve versiones publicadas: los borradores y las versiones preliminares no cuentan. El repositorio tiene que ser público.
 
@@ -52,9 +53,9 @@ Protege también las etiquetas `v*`. Con esa dirección, la app solo ve versione
 3. Regenera las licencias (`python3 -I scripts/licencias.py`) y comprueba las fuentes de las reglas (`python3 -I scripts/verificar-fuentes.py`).
 4. Comprueba que el CI está en verde y repasa [PENDIENTE](PENDIENTE.md).
 5. Prueba el ciclo completo en sistemas limpios, como se explica abajo.
-6. Etiqueta: `git tag -s v0.2.0 -m "Diskspace 0.2.0" && git push origin v0.2.0`.
-7. Aprueba el entorno, espera al borrador y descarga los paquetes. Instala cada uno en una máquina limpia y comprueba la firma.
-8. Publica el borrador. Desde ese momento se ofrece a todo el mundo.
+6. Escribe las notas largas en `docs/versiones/0.2.0.md`; sin ese archivo se usa la sección del CHANGELOG. Etiqueta: `git tag -s v0.2.0 -m "Diskspace 0.2.0" && git push origin v0.2.0`.
+7. Espera al flujo. Al terminar, la versión es pública y la web ofrece sus descargas.
+8. Descarga los paquetes publicados, compara sus sumas e instálalos en una máquina limpia.
 9. Abre una copia de la versión anterior y actualízala de verdad.
 
 ## Probar instalar, actualizar y desinstalar

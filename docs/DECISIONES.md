@@ -88,3 +88,6 @@
 | 84 | La ventana de Windows se prueba por el puerto de depuración de WebView2, solo durante la prueba | Se recorre la app ya instalada, sin compilar una versión especial. El puerto escucha en local y lo abre una variable de entorno |
 | 85 | El proyecto se llama Diskspace | Lo eligió su autor: dice de qué va sin explicaciones. Es un nombre común: ya lo usan otros proyectos de GitHub, una app de la App Store y paquetes de crates.io, npm y PyPI, así que ahí no se podría publicar con él |
 | 86 | Un archivo con varios nombres cuenta siempre en el primero por ruta | Antes dependía de qué carpeta se leía primero: dos análisis iguales podían repartir distinto los tamaños y «Qué ha crecido» enseñaría cambios falsos |
+| 87 | La web vive en `web/`, en el mismo repositorio | Lo pidió su autor. Lee las reglas y los documentos directamente, sin copias que se queden viejas |
+| 88 | La versión se publica sola si los paquetes se instalan y se abren en Linux y Windows | Sustituye al borrador revisado a mano. Quien quiera revisarla puede exigir su aprobación en el entorno |
+| 89 | Las descargas no incluyen macOS | Nadie ha ejecutado la app en un Mac. Se activa con una variable cuando se pruebe |

@@ -1,0 +1,5 @@
+/dist/
+/.servidor/
+/src/datos/generado.json
+/fuentes/actividad.json
+/public/app/

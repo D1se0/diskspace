@@ -2,7 +2,9 @@
 
 Muestra qué ocupa el disco, explica qué es cada cosa y ayuda a liberar espacio sin romper nada.
 
-**Estado: versión 0.1.0, sin publicar.** Probada en Linux y en Windows 11. **El soporte de macOS es teórico: no se ha probado en un Mac. No la uses allí todavía.** Todo se procesa en tu equipo; lo único que usa la red es buscar versiones nuevas, y se puede desactivar.
+**[Descargar la última versión](https://github.com/D1se0/diskspace/releases/latest) · [Web y manual](https://d1se0.github.io/diskspace/)**
+
+Versión 0.1.0. Probada en Linux y en Windows 11. **El soporte de macOS es teórico: no se ha probado en un Mac. No la uses allí todavía.** Todo se procesa en tu equipo; lo único que usa la red es buscar versiones nuevas, y se puede desactivar.
 
 ![Mapa del disco](docs/capturas/f7_aviso.png)
 
@@ -17,7 +19,7 @@ Muestra qué ocupa el disco, explica qué es cada cosa y ayuda a liberar espacio
 
 Desinstalar **no borra** el historial ni los ajustes: con ellos se devuelve lo que siga en la papelera. Si ya no los quieres, borra `~/.local/share/app.diskspace.desktop`; en Windows, marca la casilla del desinstalador.
 
-Aún no hay descargas públicas. Para crear los paquetes: `./scripts/empaquetar.sh linux` (o `windows`).
+Los paquetes no llevan todavía un certificado reconocido, así que Windows avisará al abrir el instalador. Para comprobar una descarga, compara su suma con `SHA256SUMS`. Para crear los paquetes: `./scripts/empaquetar.sh linux` (o `windows`).
 
 ## Terminal
 
@@ -51,6 +53,7 @@ Para la app de escritorio sin instalar dependencias del sistema: `docker build -
 ## Documentos
 
 - Uso y confianza: [privacidad](docs/PRIVACIDAD.md) · [seguridad](docs/SEGURIDAD.md) · [cambios](CHANGELOG.md) · [**qué falta por verificar**](docs/PENDIENTE.md)
+- Web: [cómo se trabaja en ella](web/README.md)
 - Desarrollo: [arquitectura](docs/ARQUITECTURA.md) · [contribuir y añadir una regla](docs/CONTRIBUIR.md) · [publicar](docs/PUBLICAR.md)
 - Registro: [plan](docs/PLAN.md) · [decisiones](docs/DECISIONES.md) · [amenazas](docs/AMENAZAS.md) · [revisión visual](docs/QA-VISUAL.md) · [medidas](docs/MEDIDAS.md)
 

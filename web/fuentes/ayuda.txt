@@ -1,0 +1,226 @@
+§ scan
+Analiza una carpeta y muestra lo que más ocupa
+
+Usage: diskspace scan [OPTIONS] [RUTA]
+
+Arguments:
+  [RUTA]
+          Carpeta que se analiza
+          
+          [default: .]
+
+Options:
+      --json
+          Escribe el resultado en JSON
+
+      --niveles <N>
+          Niveles que se muestran
+          
+          [default: 2]
+
+      --maximo <N>
+          Elementos por carpeta; el resto se resume
+          
+          [default: 12]
+
+      --unidades <UNIDADES>
+          Convención de tamaños; por defecto, la del sistema
+
+          Possible values:
+          - decimales: 1 KB = 1000 bytes
+          - binarias:  1 KB = 1024 bytes
+
+      --hilos <N>
+          Hilos de lectura
+
+  -h, --help
+          Print help (see a summary with '-h')
+§ capas
+Muestra qué es cada cosa y si se puede retirar
+
+Usage: diskspace capas [OPTIONS] [RUTA]
+
+Arguments:
+  [RUTA]  Carpeta que se analiza; por defecto, la personal
+
+Options:
+      --json        Escribe el resultado en JSON
+      --maximo <N>  Capas por zona; el resto se resume [default: 12]
+  -h, --help        Print help
+§ explain
+Explica un archivo o carpeta: qué es, qué pasa si se borra y qué se ha comprobado
+
+Usage: diskspace explain [OPTIONS] <RUTA>
+
+Arguments:
+  <RUTA>  Archivo o carpeta
+
+Options:
+      --json  Escribe el resultado en JSON
+  -h, --help  Print help
+§ plan
+Prepara un plan para retirar archivos o carpetas. No cambia nada
+
+Usage: diskspace plan [OPTIONS] [RUTAS]...
+
+Arguments:
+  [RUTAS]...  Archivos o carpetas; con --free, la carpeta donde buscar
+
+Options:
+      --free <TAMAÑO>  Busca qué retirar para liberar esta cantidad, por ejemplo 20GB
+      --json           Escribe el resultado en JSON
+  -h, --help           Print help
+§ buscar
+Busca por nombre y con filtros: tipo:video tamaño:>1GB edad:>6m ruta:fotos
+
+Usage: diskspace buscar [OPTIONS] <TEXTO>...
+
+Arguments:
+  <TEXTO>...  Palabras y filtros. Un «-» delante excluye; si va lo primero, escribe antes «--»
+
+Options:
+      --en <RUTA>   Dónde buscar; por defecto, la carpeta personal
+      --json        Escribe el resultado en JSON
+      --maximo <N>  Resultados que se muestran [default: 50]
+  -h, --help        Print help
+§ duplicados
+Encuentra archivos con el mismo contenido, byte a byte
+
+Usage: diskspace duplicados [OPTIONS] [RUTA]
+
+Arguments:
+  [RUTA]  Dónde buscar; por defecto, la carpeta personal
+
+Options:
+      --minimo <TAMAÑO>  Tamaño desde el que se comparan [default: 1MB]
+      --plan             Prepara un plan que deja una copia de cada. No cambia nada
+      --json             Escribe el resultado en JSON
+  -h, --help             Print help
+§ proyectos
+Muestra tus proyectos: qué pueden volver a crear y el estado de Git
+
+Usage: diskspace proyectos [OPTIONS] [RUTA]
+
+Arguments:
+  [RUTA]  Dónde buscar; por defecto, la carpeta personal
+
+Options:
+      --json  Escribe el resultado en JSON
+  -h, --help  Print help
+§ crecido
+Compara con el análisis anterior de la misma carpeta, y guarda este
+
+Usage: diskspace crecido [OPTIONS] [RUTA]
+
+Arguments:
+  [RUTA]  Carpeta; por defecto, la personal
+
+Options:
+      --desde <N>  Número del análisis anterior; por defecto, el último
+      --json       Escribe el resultado en JSON
+  -h, --help       Print help
+§ ignorar
+Deja de sugerir archivos o carpetas
+
+Usage: diskspace ignorar <RUTAS>...
+
+Arguments:
+  <RUTAS>...  Archivos o carpetas
+
+Options:
+  -h, --help  Print help
+§ ignorados
+Muestra lo que no se sugiere
+
+Usage: diskspace ignorados [OPTIONS]
+
+Options:
+      --quitar <N>  Vuelve a sugerir el que tiene este número
+      --json        Escribe el resultado en JSON
+  -h, --help        Print help
+§ informe
+Escribe un informe de lo que ocupa el disco
+
+Usage: diskspace informe [OPTIONS] [RUTA]
+
+Arguments:
+  [RUTA]
+          Carpeta; por defecto, la personal
+
+Options:
+      --formato <FORMATO>
+          Formato
+
+          Possible values:
+          - html: Para leer en el navegador
+          - csv:  Para una hoja de cálculo
+          - json: Para otros programas
+          
+          [default: html]
+
+      --ocultar-rutas
+          Sin rutas ni nombres de tus archivos
+
+      --ingles
+          En inglés
+
+      --guardar
+          Guárdalo en Descargas en lugar de mostrarlo
+
+  -h, --help
+          Print help (see a summary with '-h')
+§ apply
+Ejecuta un plan: lo mueve a la papelera. Sin --confirmar, solo lo muestra
+
+Usage: diskspace apply [OPTIONS] <PLAN>
+
+Arguments:
+  <PLAN>  Número del plan
+
+Options:
+      --confirmar   Hazlo de verdad
+      --definitivo  Borra para siempre en lugar de usar la papelera
+      --json        Escribe el resultado en JSON
+  -h, --help        Print help
+§ historial
+Muestra lo que se ha retirado y si aún se puede restaurar
+
+Usage: diskspace historial [OPTIONS]
+
+Options:
+      --json
+          Escribe el resultado en JSON
+
+      --exportar <EXPORTAR>
+          Guarda una copia en Descargas
+
+          Possible values:
+          - json: Todo, con las comprobaciones
+          - csv:  Una fila por elemento
+
+  -h, --help
+          Print help (see a summary with '-h')
+§ restaurar
+Devuelve a su sitio lo que una operación movió a la papelera. Nunca sobrescribe
+
+Usage: diskspace restaurar [OPTIONS] <OPERACION>
+
+Arguments:
+  <OPERACION>  Número de la operación
+
+Options:
+      --otro-nombre  Si el sitio está ocupado, usa un nombre parecido
+      --json         Escribe el resultado en JSON
+  -h, --help         Print help
+§ vaciar
+Borra para siempre lo que una operación movió a la papelera, y nada más
+
+Usage: diskspace vaciar [OPTIONS] <OPERACION>
+
+Arguments:
+  <OPERACION>  Número de la operación
+
+Options:
+      --confirmar  Hazlo de verdad
+      --json       Escribe el resultado en JSON
+  -h, --help       Print help

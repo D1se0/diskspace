@@ -1,0 +1,254 @@
+§ diskspace scan . --niveles 1 --maximo 6
+/home/ana
+
+   1,45 GB  p/
+    944 MB  .ollama/
+    765 MB  Descargas/
+    734 MB  Vídeos/
+    398 MB  .npm/
+    377 MB  Documentos/
+    797 MB  y 5 más
+
+En disco      5,46 GB
+Tamaño lógico 5,46 GB
+Se liberaría  5,46 GB si se borrara todo
+Contenido     209 archivos, 218 carpetas
+Tiempo        0.02 s
+¶ 0
+§ diskspace capas --maximo 4
+Desarrollo · 3,01 GB
+    944 MB  Decide tú                  Modelos de IA de Ollama
+    881 MB  Regenerable con coste      Compilación de 2 proyectos Rust
+    567 MB  Regenerable con coste      Dependencias de 3 proyectos Node
+    398 MB  Listo para retirar         Paquetes descargados por npm
+    220 MB  y 1 más
+
+Fotos y vídeo · 1,05 GB
+    734 MB  Decide tú                  Vídeos
+    315 MB  Decide tú                  Imágenes
+
+Descargas · 765 MB
+    765 MB  Decide tú                  2 instaladores en Descargas
+   4,10 KB  Decide tú                  Descargas
+
+Documentos · 640 MB
+    377 MB  Decide tú                  Documentos
+    262 MB  Decide tú                  Papelera
+    618 KB  Decide tú                  p
+
+Aplicaciones · 36,9 KB
+   8,19 KB  Decide tú                  Datos de tus aplicaciones (.config)
+   8,19 KB  Decide tú                  Datos de tus aplicaciones (.local)
+   8,19 KB  Protegido                  .ssh
+   4,10 KB  Decide tú                  .cache
+   8,19 KB  y 2 más
+
+Listo para retirar: 619 MB
+¶ 0
+§ diskspace explain p/api/node_modules
+Dependencias de un proyecto Node
+/home/ana/p/api/node_modules
+
+Regenerable con coste
+
+¿Qué es?
+  Bibliotecas descargadas para que funcione este proyecto.
+¿Quién lo creó y quién lo usa?
+  Las instala Node según la lista del proyecto.
+¿Qué pasa si lo borro?
+  El proyecto no arrancará hasta que las instales de nuevo.
+¿Puedo recuperarlo?
+  Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+¿Cuánto espacio gano?
+  Unos 189 MB.
+
+Qué he comprobado
+  Protección: a favor
+  Se puede volver a crear: a favor. Hay una lista exacta de versiones.
+  Abierto por un programa: a favor
+  Referencias: a favor. He mirado los servicios de systemd, el inicio automático, los menús, las tareas programadas del sistema, la configuración de la terminal y los enlaces simbólicos de lo analizado.
+Fuente: https://docs.npmjs.com/cli/v11/configuring-npm/folders
+¶ 0
+§ diskspace plan p/motor/target
+Plan 1
+
+    440 MB  Regenerable con coste    /home/ana/p/motor/target
+
+Simulación: no se ha cambiado nada.
+Irían a la papelera 440 MB. El espacio se libera al vaciarla.
+Para hacerlo: diskspace apply 1 --confirmar
+¶ 0
+§ diskspace apply 1
+Plan 1
+
+    440 MB  Regenerable con coste    /home/ana/p/motor/target
+
+Simulación: no se ha cambiado nada.
+Irían a la papelera 440 MB. El espacio se libera al vaciarla.
+Para hacerlo: diskspace apply 1 --confirmar
+¶ 0
+§ diskspace apply 1 --confirmar
+Operación 1
+    440 MB  en la papelera         /home/ana/p/motor/target
+Movido a la papelera: 440 MB. Se liberará al vaciarla.
+
+¶ 0
+§ diskspace historial
+Operación 1
+    440 MB  en la papelera         /home/ana/p/motor/target
+Movido a la papelera: 440 MB. Se liberará al vaciarla.
+
+¶ 0
+§ diskspace restaurar 1
+Operación 1
+    440 MB  restaurado             /home/ana/p/motor/target
+
+¶ 0
+§ diskspace plan --free 1GB
+    398 MB  Listo para retirar         volver a descargar         /home/ana/.npm/_cacache
+            No he encontrado nada que lo use. npm la rellena sola; hace falta conexión.
+    220 MB  Listo para retirar         volver a descargar         /home/ana/.cache/pip
+            No he encontrado nada que lo use. pip la rellena sola; hace falta conexión.
+    189 MB  Regenerable con coste      volver a descargar         /home/ana/p/api/node_modules
+            Lo que cuesta menos no llega; esto se vuelve a descargar. Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+    189 MB  Regenerable con coste      volver a descargar         /home/ana/p/tienda/node_modules
+            Lo que cuesta menos no llega; esto se vuelve a descargar. Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+    189 MB  Regenerable con coste      volver a descargar         /home/ana/p/blog/node_modules
+            Lo que cuesta menos no llega; esto se vuelve a descargar. Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+
+Pedías 1,00 GB. Reúno 1,19 GB sin tocar nada personal.
+
+Plan 2
+
+    189 MB  Regenerable con coste    /home/ana/p/api/node_modules
+    189 MB  Regenerable con coste    /home/ana/p/blog/node_modules
+    189 MB  Regenerable con coste    /home/ana/p/tienda/node_modules
+    398 MB  Listo para retirar       /home/ana/.npm/_cacache
+    220 MB  Listo para retirar       /home/ana/.cache/pip
+
+Simulación: no se ha cambiado nada.
+Irían a la papelera 1,19 GB. El espacio se libera al vaciarla.
+Para hacerlo: diskspace apply 2 --confirmar
+¶ 0
+§ diskspace buscar tipo:video
+    734 MB  Decide tú                  /home/ana/Vídeos/viaje.mp4
+¶ 0
+§ diskspace buscar tamaño:>100MB --maximo 5
+    944 MB  Decide tú                  /home/ana/.ollama/models/blobs/sha256-1
+    734 MB  Decide tú                  /home/ana/Vídeos/viaje.mp4
+    671 MB  Decide tú                  /home/ana/Descargas/debian.iso
+    440 MB  Regenerable con coste      /home/ana/p/visor/target/debug/libvisor.rlib
+    440 MB  Regenerable con coste      /home/ana/p/motor/target/debug/libmotor.rlib
+            y 5 más
+¶ 0
+§ diskspace duplicados
+2 × 315 MB
+  se queda /home/ana/Imágenes/boda.jpg
+  sobra    /home/ana/Documentos/Copia/boda (1).jpg
+
+1 grupos. Dejando una copia de cada se recuperarían 315 MB.
+¶ 0
+§ diskspace proyectos
+/home/ana/p/motor · 86,0 KB · sin Git
+    440 MB  Regenerable con coste      target: Ejecuta «cargo build» en la carpeta del proyecto.
+/home/ana/p/visor · 86,0 KB · sin Git
+    440 MB  Regenerable con coste      target: Ejecuta «cargo build» en la carpeta del proyecto.
+/home/ana/p/blog · 147 KB · sin Git
+    189 MB  Regenerable con coste      node_modules: Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+/home/ana/p/tienda · 147 KB · sin Git
+    189 MB  Regenerable con coste      node_modules: Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+/home/ana/p/api · 147 KB · sin Git
+    189 MB  Regenerable con coste      node_modules: Ejecuta «npm install» en la carpeta del proyecto; hace falta conexión.
+¶ 0
+§ diskspace crecido
+Es el primer análisis de esta carpeta. Ya está guardado: la próxima vez podré compararlo.
+¶ 0
+§ diskspace ignorar p/blog/node_modules
+¶ 0
+§ diskspace ignorados
+     1  /home/ana/p/blog/node_modules
+Para volver a sugerir algo: diskspace ignorados --quitar N
+¶ 0
+§ diskspace informe --formato csv
+nombre,zona,categoria,veredicto,bytes,recuperable,elementos,ruta
+Modelos de IA de Ollama,desarrollo,modelos-ia,decide-tu,943730688,943730688,1,/home/ana/.ollama/models
+Vídeos,fotos-video,video,decide-tu,734011392,734011392,1,/home/ana/Vídeos
+debian.iso,descargas,descargas,decide-tu,671092736,671092736,1,/home/ana/Descargas/debian.iso
+visor,desarrollo,artefactos-compilacion,regenerable,440414208,440414208,1,/home/ana/p/visor/target
+motor,desarrollo,artefactos-compilacion,regenerable,440414208,440414208,1,/home/ana/p/motor/target
+Paquetes descargados por npm,desarrollo,caches,listo,398471168,398471168,1,/home/ana/.npm/_cacache
+§ diskspace explain .ssh
+.ssh
+/home/ana/.ssh
+
+Protegido
+
+¿Qué es?
+  No lo reconozco, pero está en un sitio protegido.
+¿Quién lo creó y quién lo usa?
+  No lo sé: ninguna de mis reglas la reconoce.
+¿Qué pasa si lo borro?
+  No lo sé. Si un programa la usa, podría fallar.
+¿Puedo recuperarlo?
+  Solo desde la papelera o una copia de seguridad.
+¿Cuánto espacio gano?
+  Nada: no se puede retirar desde Diskspace.
+
+Qué he comprobado
+  Protección: en contra. Guarda claves o contraseñas.
+  Abierto por un programa: a favor
+¶ 0
+§ diskspace buscar color:rojo x
+No entiendo «color:rojo»: no lo he aplicado.
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m2/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m44/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m8/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m51/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m30/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m46/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m36/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m39/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m32/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m18/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m42/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/tienda/node_modules/m33/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m2/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m44/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m51/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m8/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m30/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m36/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m39/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m32/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m31/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m18/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m33/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m13/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m40/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m4/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m46/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m25/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m42/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m58/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m49/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m22/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m24/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m17/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m37/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m34/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m3/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m7/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m60/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m38/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m12/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m16/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m23/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m6/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m28/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m47/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m52/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m15/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m26/index.js
+   3,15 MB  Regenerable con coste      /home/ana/p/blog/node_modules/m57/index.js
+            y 133 más
+¶ 0
