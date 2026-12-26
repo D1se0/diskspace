@@ -92,75 +92,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: paquetes-windows, path: paquetes/*, if-no-files-found: error }
 
-  # Sin probar en un Mac: no se ofrece mientras no se active a propósito.
-  macos:
-    needs: comprobar
-    if: vars.DISKSPACE_MACOS == 'si'
-    runs-on: macos-latest
-    environment: publicar
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
-      - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
-      - { run: npm ci, working-directory: apps/desktop }
-      - name: Certificado Developer ID y clave de notarización
-        env:
-          CERTIFICADO: ${{ secrets.APPLE_CERTIFICATE }}
-          CLAVE: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          API: ${{ secrets.APPLE_API_KEY_P8 }}
-          API_ID: ${{ secrets.APPLE_API_KEY }}
-          API_EMISOR: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          if [ -z "$CERTIFICADO" ]; then
-            echo '::warning::Sin certificado: macOS bloqueará la app hasta que la persona la autorice'
-            echo 'APPLE_SIGNING_IDENTITY=-' >> "$GITHUB_ENV"; exit 0
-          fi
-          [ -n "$API" ] || { echo 'Con Developer ID hace falta también la clave de notarización' >&2; exit 1; }
-          llavero="$RUNNER_TEMP/firma.keychain-db"; paso="$(openssl rand -hex 24)"
-          printf %s "$CERTIFICADO" | base64 --decode > "$RUNNER_TEMP/c.p12"
-          security create-keychain -p "$paso" "$llavero"
-          security set-keychain-settings -t 7200 -u "$llavero"
-          security unlock-keychain -p "$paso" "$llavero"
-          security import "$RUNNER_TEMP/c.p12" -k "$llavero" -P "$CLAVE" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$paso" "$llavero" >/dev/null
-          security list-keychains -d user -s "$llavero" login.keychain-db
-          rm "$RUNNER_TEMP/c.p12"
-          identidad="$(security find-identity -v -p codesigning "$llavero" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
-          [ -n "$identidad" ] || { echo 'El certificado no es Developer ID Application' >&2; exit 1; }
-          (umask 077; printf %s "$API" > "$RUNNER_TEMP/api.p8")
-          { echo "APPLE_SIGNING_IDENTITY=$identidad"; echo "APPLE_API_KEY=$API_ID"; echo "APPLE_API_ISSUER=$API_EMISOR"; echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/api.p8"; } >> "$GITHUB_ENV"
-      - name: Paquetes
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          mkdir paquetes
-          node scripts/publicar.mjs ajustes > "$RUNNER_TEMP/ajustes.json"
-          (cd apps/desktop && npx tauri build --target universal-apple-darwin --bundles app,dmg --config "$RUNNER_TEMP/ajustes.json" -- --locked)
-          b=target/universal-apple-darwin/release/bundle
-          cp $b/dmg/*.dmg paquetes/
-          if ls $b/macos/*.app.tar.gz >/dev/null 2>&1; then cp $b/macos/*.app.tar.gz* paquetes/; fi
-          for t in x86_64 aarch64; do cargo build --release --locked -p diskspace-cli --target $t-apple-darwin; done
-          lipo -create -output paquetes/diskspace target/{x86_64,aarch64}-apple-darwin/release/diskspace
-      - name: Firma de la terminal y comprobación
-        run: |
-          cd paquetes
-          if [ "$APPLE_SIGNING_IDENTITY" = - ]; then codesign --force --sign - diskspace
-          else codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" diskspace; fi
-          ditto -c -k diskspace diskspace-terminal-macos-universal.zip; rm diskspace
-          if [ "$APPLE_SIGNING_IDENTITY" != - ]; then
-            xcrun notarytool submit diskspace-terminal-macos-universal.zip --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
-            app="../target/universal-apple-darwin/release/bundle/macos/Diskspace.app"
-            codesign --verify --deep --strict "$app"
-            xcrun stapler validate "$app"
-            spctl --assess --type execute --verbose "$app"
-          fi
-      - if: always()
-        run: rm -f "$RUNNER_TEMP/api.p8"; security delete-keychain "$RUNNER_TEMP/firma.keychain-db" 2>/dev/null || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: paquetes-macos, path: paquetes/*, if-no-files-found: error }
-
   probar-linux:
     needs: linux
     runs-on: ubuntu-24.04
@@ -204,8 +135,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'La terminal falla' }
 
   lanzar:
-    needs: [probar-linux, probar-windows, macos]
-    if: "!cancelled() && needs.probar-linux.result == 'success' && needs.probar-windows.result == 'success' && contains(fromJSON('[\"success\", \"skipped\"]'), needs.macos.result)"
+    needs: [probar-linux, probar-windows]
     runs-on: ubuntu-24.04
     permissions: { contents: write, id-token: write, attestations: write }
     steps:

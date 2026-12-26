@@ -17,8 +17,8 @@
 
 ## General
 
-- **macOS: sin verificar en un Mac.** El motor y la terminal enlazan, y sus pruebas pasan en Darling, un emulador, salvo lo que Darling no sabe hacer ([MEDIDAS](MEDIDAS.md)). El CI compila y prueba en macOS, pero eso no equivale a usar la app. La puerta de la fase 0 queda abierta en este punto.
-- **CI:** los límites de velocidad solo avisan en GitHub, porque sus equipos son compartidos. En local siguen siendo estrictos. Los pasos se ensayan antes con `scripts/ensayar-ci.sh`, salvo los de Windows y macOS.
+- **macOS: sin verificar en un Mac.** El motor y la terminal enlazan, y sus pruebas pasan en Darling, un emulador, salvo lo que Darling no sabe hacer ([MEDIDAS](MEDIDAS.md)). GitHub ya no compila ni prueba en macOS. La puerta de la fase 0 queda abierta en este punto.
+- **CI:** los límites de velocidad solo avisan en GitHub, porque sus equipos son compartidos. En local siguen siendo estrictos. Los pasos se ensayan antes con `scripts/ensayar-ci.sh`, salvo los de Windows.
 - **NVDA y VoiceOver: sin probar.** Con Orca se han recorrido el mapa, la ficha, el plan, mover y deshacer. En la lista lee la tabla y las cabeceras, pero no se ha confirmado que lea el contenido de cada fila.
 - **Fluidez en WKWebView y con tarjeta gráfica real: sin medir.** En Windows se midió por Escritorio remoto, a unos 32 fotogramas por segundo: no dice cómo irá en un equipo normal.
 - La matriz completa de capturas es de Chromium. En WebKitGTK y WebView2 se revisan las pantallas de los recorridos reales. En Windows no se ha probado con la escala de pantalla a más del 100 %. El texto al 200 % se comprobó allí por medidas, sin verlo entero en pantalla.
@@ -29,7 +29,7 @@
 ## Publicación
 
 - **Windows x64:** el asistente, la actualización firmada y el desinstalador funcionan, y se rechaza un paquete manipulado. La casilla de borrar datos viene sin marcar; marcarla está sin probar. Sin marcarla queda la clave `HKCU\Software\Diskspace`, igual que los datos. **ARM64: sin ejecutar.** El cliente de pruebas no era una máquina limpia.
-- **macOS: sin paquetes.** El DMG universal, la firma y la notarización solo están escritos en el flujo.
+- **macOS: sin paquetes.** El flujo de publicación no los crea. El que estaba escrito, sin ejecutar, sigue en el historial (`8a80296`).
 - **Firma: preparada, sin certificados.** Las pruebas usan una clave desechable. No se ha firmado nada con Authenticode ni con Developer ID.
 - **Actualizaciones: sin activar en la 0.1.0.** Falta guardar la clave de firma. Probadas en Linux y Windows contra un servidor https de prueba. En Windows no se ha repetido con el nombre definitivo.
 - **Contraseña al actualizar `.deb` y `.rpm`:** en la prueba el permiso se daba solo. La ventana del sistema que la pide está sin verificar.

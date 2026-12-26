@@ -153,7 +153,18 @@ pub fn ejecutar(programa: &str, args: &[&std::ffi::OsStr]) -> io::Result<std::pr
     std::process::Command::new(programa).args(args).output()
 }
 
-/// Lo mismo, con otra carpeta de trabajo y variables de entorno añadidas.
+/// Deja un programa en marcha, sin salida. Quien lo pide lo termina.
+///
+/// # Errors
+/// Si no se puede lanzar.
+pub fn en_marcha(programa: &Path, args: &[&str]) -> io::Result<std::process::Child> {
+    std::process::Command::new(programa)
+        .args(args)
+        .stdout(std::process::Stdio::null())
+        .spawn()
+}
+
+/// Como [`ejecutar`], con otra carpeta de trabajo y variables de entorno añadidas.
 ///
 /// # Errors
 /// Si no se puede lanzar.

@@ -9,7 +9,7 @@ export const ETAPAS: Record<Etapa, { nombre: string; texto: string }> = {
 }
 export interface Mejora { titulo: string; texto: string; etapa: Etapa; mineral: Mineral; destacada?: boolean }
 export const MEJORAS: Mejora[] = [
-  { titulo: 'Pruebas automáticas en los tres sistemas', texto: 'Cada cambio se comprueba en Linux, Windows y macOS. Falta que las tres pasen siempre, también en máquinas lentas.', etapa: 'publicar', mineral: 'malaquita', destacada: true },
+  { titulo: 'Pruebas automáticas en Linux y Windows', texto: 'Cada cambio se comprueba en Linux y Windows. Falta que las dos pasen siempre, también en máquinas lentas.', etapa: 'publicar', mineral: 'malaquita', destacada: true },
   { titulo: 'Actualizaciones con dirección real', texto: 'La actualización firmada funciona contra un servidor de pruebas. Falta guardar la clave de firma y apuntarla a las versiones publicadas. Hasta entonces, la app no avisa de versiones nuevas.', etapa: 'publicar', mineral: 'turquesa' },
   { titulo: 'Arrancar siempre en menos de 2 segundos', texto: 'En el equipo de pruebas tarda entre 1,4 y 4,7 s. Hay que encontrar la causa y medir en equipos reales.', etapa: 'publicar', mineral: 'azufre', destacada: true },
   { titulo: 'macOS de verdad', texto: 'El motor pasa sus pruebas en un emulador, pero nadie lo ha abierto en un Mac. Faltan la papelera, los procesos abiertos y un paquete firmado.', etapa: 'despues', mineral: 'amatista', destacada: true },

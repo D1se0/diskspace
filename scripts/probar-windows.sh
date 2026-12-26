@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Compila aquí las pruebas del motor y las ejecuta en el cliente Windows de `.env`,
+# Pasa clippy para Windows, compila aquí las pruebas del motor y las ejecuta en el cliente Windows de `.env`,
 # dentro de un disco virtual propio (V:) con su propia papelera. Al acabar lo elimina.
 # Uso: scripts/probar-windows.sh [-p crate…]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 que=("$@"); [ $# -gt 0 ] || que=(--workspace --exclude diskspace-desktop)
 o="$(mktemp -d)"; trap 'rm -rf "$o"' EXIT
-./scripts/contenedor.sh bash -c 'cargo xwin test --no-run --locked '"${que[*]}"' --target x86_64-pc-windows-msvc 2>&1; r=$?; rm -f /cache/xwin/clang-cl; exit $r' >"$o/c" || { tail -40 "$o/c"; exit 1; }
+./scripts/contenedor.sh bash -c 'cargo xwin clippy --locked '"${que[*]}"' --all-targets --target x86_64-pc-windows-msvc -- -D warnings 2>&1 && cargo xwin test --no-run --locked '"${que[*]}"' --target x86_64-pc-windows-msvc 2>&1; r=$?; rm -f /cache/xwin/clang-cl; exit $r' >"$o/c" || { tail -40 "$o/c"; exit 1; }
 l="$(sed -n 's/.*(\(\/cache.*\.exe\))/\1/p' "$o/c" | tr '\n' ' ')"; mkdir "$o/b"
 docker run --rm -v diskspace-cache:/cache:ro -v "$o/b:/o" diskspace-build sh -c "cp $l /cache/target/x86_64-pc-windows-msvc/debug/diskspace.exe /o/"
 tar czf "$o/pruebas.tgz" -C "$o/b" .

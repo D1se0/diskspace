@@ -371,14 +371,11 @@ mod tests {
     #[test]
     fn detecta_un_programa_en_marcha() {
         let c = Caja::nueva().unwrap();
-        let exe = c.archivo("p/prueba.exe", 1).unwrap();
         let ping = std::env::var("SystemRoot").unwrap() + r"\System32\ping.exe";
-        std::fs::write(&exe, std::fs::read(ping).unwrap()).unwrap();
-        let mut hijo = std::process::Command::new(&exe)
-            .args(["-n", "30", "127.0.0.1"])
-            .stdout(std::process::Stdio::null())
-            .spawn()
+        let exe = c
+            .con("p/prueba.exe", &std::fs::read(ping).unwrap())
             .unwrap();
+        let mut hijo = diskspace_pruebas::en_marcha(&exe, &["-n", "30", "127.0.0.1"]).unwrap();
         let q = Procesos::tomar().quienes(c.ruta(), &|_| Some(vec![exe.clone()]));
         pedir_cierre(&q);
         let sigue = hijo.try_wait().unwrap().is_none();

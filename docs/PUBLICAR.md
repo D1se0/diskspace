@@ -20,9 +20,9 @@ Con un certificado `.pfx`, guarda como secretos `WINDOWS_CERTIFICATE` (el archiv
 
 Si la clave está en un servicio o dispositivo de firma, usa en su lugar la variable `DISKSPACE_WIN_ORDEN` con su orden completa y `%1` donde va el archivo.
 
-### 3. macOS: Developer ID y notarización
+### 3. macOS
 
-Con una cuenta de Apple Developer (es de pago), crea un certificado *Developer ID Application* y una clave de App Store Connect con acceso *Developer*. El *hardened runtime* ya está activado.
+No se publica: nadie ha probado la app en un Mac. El flujo que había, sin ejecutar, sigue en el historial (`8a80296`).
 
 ### 4. GitHub
 
@@ -32,15 +32,12 @@ Crea el entorno `publicar`, exige en él tu aprobación y guarda ahí los secret
 |---|---|
 | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Clave del paso 1 |
 | `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD` | Paso 2 |
-| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` | `.p12` en base64 y su contraseña |
-| `APPLE_API_KEY`, `APPLE_API_ISSUER`, `APPLE_API_KEY_P8` | Identificador, emisor y contenido de la clave de notarización |
 
 | Variable del repositorio | Contenido |
 |---|---|
 | `DISKSPACE_ACTUALIZACIONES` | `https://github.com/<dueño>/<repositorio>/releases/latest/download/latest.json` |
 | `DISKSPACE_CLAVE_PUBLICA` | Contenido de `diskspace.key.pub` |
 | `DISKSPACE_WIN_SELLO` o `DISKSPACE_WIN_ORDEN` | Paso 2 |
-| `DISKSPACE_MACOS` | `si` para crear también los paquetes de macOS, sin probar en un Mac |
 
 Protege también las etiquetas `v*`. Con esa dirección, la app solo ve versiones publicadas: los borradores y las versiones preliminares no cuentan. El repositorio tiene que ser público.
 
@@ -79,7 +76,7 @@ export TAURI_SIGNING_PRIVATE_KEY="$(cat /ruta/segura/prueba.key)" TAURI_SIGNING_
 
 La prueba instala, abre, comprueba que con las actualizaciones apagadas no hay ninguna petición, simula estar sin red, ofrece un paquete manipulado, actualiza, reinicia y desinstala. Los datos tienen que seguir ahí al final.
 
-En Windows y macOS hay que hacerlo a mano, en una máquina virtual con instantánea. En Windows, mira además que «Eliminar los datos de la aplicación» venga sin marcar al desinstalar.
+En Windows hay que hacerlo a mano, en una máquina virtual con instantánea. En Windows, mira además que «Eliminar los datos de la aplicación» venga sin marcar al desinstalar.
 
 `./scripts/empaquetar.sh windows` crea los instaladores desde Linux, sin Authenticode. Para distribuir, usa los del flujo.
 
