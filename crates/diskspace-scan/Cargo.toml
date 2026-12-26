@@ -1,0 +1,20 @@
+[package]
+name = "diskspace-scan"
+description = "Escaneo y contabilidad de tamaño"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+diskspace-platform.workspace = true
+hashbrown.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+diskspace-pruebas.workspace = true
+proptest.workspace = true

@@ -1,0 +1,181 @@
+# Prepara una versión al subir una etiqueta vX.Y.Z. El resultado es un borrador:
+# nadie lo recibe hasta que una persona lo revisa y lo publica. Guía: docs/PUBLICAR.md
+name: Publicar
+on:
+  push: { tags: ["v[0-9]+.[0-9]+.[0-9]+"] }
+permissions: { contents: read }
+concurrency: { group: publicar, cancel-in-progress: false }
+
+env:
+  DISKSPACE_ACTUALIZACIONES: ${{ vars.DISKSPACE_ACTUALIZACIONES }}
+  DISKSPACE_CLAVE_PUBLICA: ${{ vars.DISKSPACE_CLAVE_PUBLICA }}
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: La etiqueta, las versiones y las notas coinciden
+        run: node scripts/publicar.mjs comprobar "$GITHUB_REF_NAME"
+      - run: ./scripts/comprobar-destructivas.sh
+      - run: ./scripts/comprobar-red.sh
+      - run: cd apps/desktop && npm ci --ignore-scripts && cd ../.. && cargo fetch --locked && python3 -I scripts/licencias.py --comprobar
+      - run: cargo install --locked cargo-deny cargo-audit && cargo deny check && cargo audit
+
+  linux:
+    needs: comprobar
+    runs-on: ubuntu-24.04
+    environment: publicar
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t diskspace-paquetes -f docker/Dockerfile.paquetes docker
+      - run: docker run --rm -v "$PWD":/src -w /src/apps/desktop diskspace-paquetes npm ci
+      - name: Paquetes
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: ./scripts/empaquetar.sh linux "$PWD/paquetes"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: paquetes-linux, path: paquetes/*, if-no-files-found: error }
+
+  windows:
+    needs: comprobar
+    runs-on: windows-latest
+    environment: publicar
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+      - { run: npm ci, working-directory: apps/desktop }
+      - name: Certificado Authenticode
+        shell: pwsh
+        env:
+          CERTIFICADO: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CLAVE: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          ORDEN: ${{ vars.DISKSPACE_WIN_ORDEN }}
+        run: |
+          if ($env:ORDEN) { "DISKSPACE_WIN_ORDEN=$env:ORDEN" >> $env:GITHUB_ENV; exit 0 }
+          if (-not $env:CERTIFICADO) { Write-Output '::warning::Sin certificado: los instaladores de Windows salen sin firma Authenticode'; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'c.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERTIFICADO))
+          $c = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:CLAVE -AsPlainText -Force)
+          Remove-Item $pfx
+          "DISKSPACE_WIN_HUELLA=$($c.Thumbprint)" >> $env:GITHUB_ENV
+          "DISKSPACE_WIN_SELLO=${{ vars.DISKSPACE_WIN_SELLO }}" >> $env:GITHUB_ENV
+      - name: Instaladores
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          mkdir paquetes
+          node scripts/publicar.mjs ajustes > "$RUNNER_TEMP/ajustes.json"
+          for t in x86_64 aarch64; do
+            (cd apps/desktop && npx tauri build --target $t-pc-windows-msvc --bundles nsis --config "$RUNNER_TEMP/ajustes.json" -- --locked)
+            cargo build --release --locked -p diskspace-cli --target $t-pc-windows-msvc
+            cp target/$t-pc-windows-msvc/release/bundle/nsis/*-setup.exe* paquetes/
+            cp target/$t-pc-windows-msvc/release/diskspace.exe paquetes/diskspace-terminal-windows-$t.exe
+          done
+      - name: Firma de la terminal y comprobación
+        shell: pwsh
+        run: |
+          if (-not ($env:DISKSPACE_WIN_HUELLA -or $env:DISKSPACE_WIN_ORDEN)) { exit 0 }
+          foreach ($f in Get-ChildItem paquetes/diskspace-terminal-*.exe) {
+            if ($env:DISKSPACE_WIN_ORDEN) { Invoke-Expression $env:DISKSPACE_WIN_ORDEN.Replace('%1', "`"$($f.FullName)`"") }
+            else { Set-AuthenticodeSignature $f -Certificate (Get-Item "Cert:\CurrentUser\My\$env:DISKSPACE_WIN_HUELLA") -HashAlgorithm SHA256 -TimestampServer $env:DISKSPACE_WIN_SELLO | Out-Null }
+          }
+          foreach ($f in Get-ChildItem paquetes/*.exe) {
+            $s = Get-AuthenticodeSignature $f
+            if ($s.Status -ne 'Valid' -or -not $s.TimeStamperCertificate) { throw "$($f.Name): firma $($s.Status) o sin sello de tiempo" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: paquetes-windows, path: paquetes/*, if-no-files-found: error }
+
+  macos:
+    needs: comprobar
+    runs-on: macos-latest
+    environment: publicar
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - { run: npm ci, working-directory: apps/desktop }
+      - name: Certificado Developer ID y clave de notarización
+        env:
+          CERTIFICADO: ${{ secrets.APPLE_CERTIFICATE }}
+          CLAVE: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          API: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_ID: ${{ secrets.APPLE_API_KEY }}
+          API_EMISOR: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          if [ -z "$CERTIFICADO" ]; then
+            echo '::warning::Sin certificado: macOS bloqueará la app hasta que la persona la autorice'
+            echo 'APPLE_SIGNING_IDENTITY=-' >> "$GITHUB_ENV"; exit 0
+          fi
+          [ -n "$API" ] || { echo 'Con Developer ID hace falta también la clave de notarización' >&2; exit 1; }
+          llavero="$RUNNER_TEMP/firma.keychain-db"; paso="$(openssl rand -hex 24)"
+          printf %s "$CERTIFICADO" | base64 --decode > "$RUNNER_TEMP/c.p12"
+          security create-keychain -p "$paso" "$llavero"
+          security set-keychain-settings -t 7200 -u "$llavero"
+          security unlock-keychain -p "$paso" "$llavero"
+          security import "$RUNNER_TEMP/c.p12" -k "$llavero" -P "$CLAVE" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$paso" "$llavero" >/dev/null
+          security list-keychains -d user -s "$llavero" login.keychain-db
+          rm "$RUNNER_TEMP/c.p12"
+          identidad="$(security find-identity -v -p codesigning "$llavero" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
+          [ -n "$identidad" ] || { echo 'El certificado no es Developer ID Application' >&2; exit 1; }
+          (umask 077; printf %s "$API" > "$RUNNER_TEMP/api.p8")
+          { echo "APPLE_SIGNING_IDENTITY=$identidad"; echo "APPLE_API_KEY=$API_ID"; echo "APPLE_API_ISSUER=$API_EMISOR"; echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/api.p8"; } >> "$GITHUB_ENV"
+      - name: Paquetes
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          mkdir paquetes
+          node scripts/publicar.mjs ajustes > "$RUNNER_TEMP/ajustes.json"
+          (cd apps/desktop && npx tauri build --target universal-apple-darwin --bundles app,dmg --config "$RUNNER_TEMP/ajustes.json" -- --locked)
+          b=target/universal-apple-darwin/release/bundle
+          cp $b/dmg/*.dmg paquetes/
+          if ls $b/macos/*.app.tar.gz >/dev/null 2>&1; then cp $b/macos/*.app.tar.gz* paquetes/; fi
+          for t in x86_64 aarch64; do cargo build --release --locked -p diskspace-cli --target $t-apple-darwin; done
+          lipo -create -output paquetes/diskspace target/{x86_64,aarch64}-apple-darwin/release/diskspace
+      - name: Firma de la terminal y comprobación
+        run: |
+          cd paquetes
+          if [ "$APPLE_SIGNING_IDENTITY" = - ]; then codesign --force --sign - diskspace
+          else codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" diskspace; fi
+          ditto -c -k diskspace diskspace-terminal-macos-universal.zip; rm diskspace
+          if [ "$APPLE_SIGNING_IDENTITY" != - ]; then
+            xcrun notarytool submit diskspace-terminal-macos-universal.zip --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
+            app="../target/universal-apple-darwin/release/bundle/macos/Diskspace.app"
+            codesign --verify --deep --strict "$app"
+            xcrun stapler validate "$app"
+            spctl --assess --type execute --verbose "$app"
+          fi
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/api.p8"; security delete-keychain "$RUNNER_TEMP/firma.keychain-db" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: paquetes-macos, path: paquetes/*, if-no-files-found: error }
+
+  borrador:
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: salida, pattern: paquetes-*, merge-multiple: true }
+      - run: cargo install --locked cargo-cyclonedx@0.5.10 && ./scripts/sbom.sh salida
+      - name: Archivo de actualizaciones, sumas y borrador
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ -n "$DISKSPACE_ACTUALIZACIONES" ]; then
+            node scripts/publicar.mjs novedad salida "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          fi
+          (cd salida && sha256sum -- * > SHA256SUMS)
+          node scripts/publicar.mjs notas > notas.md
+          gh release create "$GITHUB_REF_NAME" salida/* --draft --verify-tag --title "Diskspace ${GITHUB_REF_NAME#v}" --notes-file notas.md
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with: { subject-checksums: salida/SHA256SUMS }

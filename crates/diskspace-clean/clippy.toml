@@ -1,0 +1,2 @@
+# Sustituye al clippy.toml raíz: aquí sí se permiten operaciones destructivas.
+allow-unwrap-in-tests = true

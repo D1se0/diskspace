@@ -1,0 +1,37 @@
+:root {
+  --fondo: #e4e9e7; --superficie: #f6f8f7; --tinta: #14201e; --tenue: #4b5a56; --linea: #aab6b2; --linea-fuerte: #6f7f7a;
+  --accion: #14201e; --sobre-accion: #f6f8f7; --cinabrio: #a93522; --foco: #1f55ad; --oscuro: 0;
+  --voz: 'Archivo Variable', 'Noto Sans', sans-serif;
+  --datos: 'Atkinson Hyperlegible Next Variable', 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans CJK JP', sans-serif;
+  color-scheme: light;
+}
+:root[data-tema='oscuro'] {
+  --fondo: #10181a; --superficie: #1a2527; --tinta: #e8eeec; --tenue: #a4b2af; --linea: #3a4a4c; --linea-fuerte: #7b8b89;
+  --accion: #e8eeec; --sobre-accion: #10181a; --cinabrio: #ee7b68; --foco: #8db6f5; --oscuro: 1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--fondo); color: var(--tinta); font: 400 15px/1.4 var(--datos); font-variant-numeric: tabular-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.voz { font-family: var(--voz); }
+.oculto { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.boton { min-height: 40px; padding: 8px 18px; border: 1.5px solid var(--linea-fuerte); border-radius: 3px; background: transparent; font-weight: 600; }
+.boton:hover:not(:disabled) { border-color: var(--tinta); }
+.boton.principal { background: var(--accion); color: var(--sobre-accion); border-color: var(--accion); }
+.boton.principal:hover:not(:disabled) { background: color-mix(in srgb, var(--accion) 84%, var(--fondo)); }
+.boton:disabled, .boton.principal:disabled { background: transparent; color: var(--tenue); border: 1.5px dashed var(--linea-fuerte); }
+.enlace:disabled { color: var(--tenue); text-decoration: none; }
+.enlace { background: none; border: 0; padding: 6px 2px; min-height: 28px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--linea-fuerte); }
+.enlace:hover { text-decoration-color: currentColor; }
+@media (forced-colors: active) { summary { color: CanvasText; } .boton.principal { border: 3px solid ButtonText; } }
+/* Texto muy grande o ventana muy pequeña: la página entera se desplaza. */
+@media (max-width: 760px), (max-height: 460px) {
+  html, body, #app { height: auto; }
+  body { overflow: auto; }
+}

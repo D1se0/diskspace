@@ -1,0 +1,6 @@
+#!/bin/bash
+# cargo-xwin da las cabeceras de Windows con la opción de clang-cl (/imsvc), pero
+# ring y blake3 llaman a `clang` a secas para ARM64. Aquí se traduce esa opción,
+# dejando primero las cabeceras propias de clang (arm_neon.h).
+v=(); for a; do [ "$a" = /imsvc ] && a=-idirafter; v+=("$a"); done
+exec /usr/bin/clang "${v[@]}"

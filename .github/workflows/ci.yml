@@ -1,0 +1,79 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  escritorio:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+      - uses: Swatinem/rust-cache@v2
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+      - { run: npm ci, working-directory: apps/desktop }
+      - { run: npm run check, working-directory: apps/desktop }
+      - { run: npm test, working-directory: apps/desktop }
+      - { run: npm run build, working-directory: apps/desktop }
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Las carpetas temporales de macOS están en `/private`, que Diskspace protege.
+      - if: runner.os == 'macOS'
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - run: cargo test --workspace --locked
+      - { run: npx tauri build, working-directory: apps/desktop }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paquetes-${{ runner.os }}
+          path: target/release/bundle/**/*.*
+
+  calidad:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo fmt --all --check
+      - run: ./scripts/comprobar-destructivas.sh
+      - { name: Solo la app puede usar la red, run: ./scripts/comprobar-red.sh }
+      - name: El contrato TypeScript coincide con Rust
+        run: cargo test -p diskspace-core --locked && test -z "$(git status --porcelain apps/desktop/src/lib/contrato)"
+      - { name: "Cobertura mínima en core, classify y clean", run: ./scripts/cobertura.sh 90 }
+      - name: Limpieza con discos llenos, sin papelera y desconectados
+        run: |
+          docker build -t diskspace-build docker && cargo build -p diskspace-cli
+          exe="$(cargo test --no-run -p diskspace-clean --lib 2>&1 | sed -n 's/.*(\(.*\)).*/\1/p' | tail -1)"
+          ./scripts/probar-limpieza.sh "$exe" && ./scripts/probar-desconexion.sh target/debug/diskspace
+      - run: cargo install --locked cargo-deny cargo-audit
+      - run: cargo deny check
+      - run: cargo audit
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - { name: Licencias de terceros al día, run: npm ci --prefix apps/desktop && cargo fetch --locked && python3 -I scripts/licencias.py --comprobar }
+      - run: npm run build && npx playwright-core install --with-deps chromium
+        working-directory: apps/desktop
+      - name: Recorridos, accesibilidad y fluidez
+        run: CHROMIUM="$(find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) | head -1)" npm run test:recorridos
+        working-directory: apps/desktop
+      - name: Recorridos sobre la app compilada (WebKitGTK)
+        run: |
+          ./scripts/contenedor.sh sh -c 'mkdir -p target && cd apps/desktop/src-tauri && cargo build --release --locked --features tauri/custom-protocol && cp /cache/target/release/diskspace-desktop /src/target/diskspace-desktop'
+          ./scripts/recorridos-reales.sh target/diskspace-desktop
+      - { name: La app no habla con nadie, run: ./scripts/comprobar-red.sh target/diskspace-desktop }
+
+  rendimiento:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.event.pull_request.base.sha }}", path: anterior }
+      - uses: Swatinem/rust-cache@v2
+      - { name: Avisa si algo es más de un 10 % más lento, run: ./scripts/rendimiento.sh "$PWD/anterior" }

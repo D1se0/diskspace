@@ -1,0 +1,751 @@
+# Sistema, aplicaciones, navegadores y carpetas personales.
+# `quote` debe aparecer tal cual en `source`: lo comprueba scripts/verificar-fuentes.py.
+
+[[rule]]
+id = "chrome.cache"
+version = 1
+text = "cache"
+app = "Chrome"
+category = "caches"
+zone = "aplicaciones"
+base_verdict = "listo"
+source = "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md"
+quote = "~/.cache/google-chrome"
+match = { paths = { linux = ["~/.cache/google-chrome", "~/.cache/chromium"], macos = ["~/Library/Caches/Google/Chrome", "~/Library/Caches/Chromium"], windows = ["{local}/Google/Chrome/User Data/*/Cache", "{local}/Google/Chrome/User Data/*/Code Cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/google-chrome", "windows:~/AppData/Local/Google/Chrome/User Data/Default/Cache"], no_match = ["linux:~/.config/google-chrome", "windows:~/AppData/Local/Google/Chrome/User Data/Default/History"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "edge.cache"
+version = 1
+text = "cache"
+app = "Edge"
+category = "caches"
+zone = "aplicaciones"
+base_verdict = "regenerable"
+verified = false
+source = "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/userdatadir"
+quote = "User Data"
+match = { paths = { windows = ["{local}/Microsoft/Edge/User Data/*/Cache", "{local}/Microsoft/Edge/User Data/*/Code Cache"], linux = ["~/.cache/microsoft-edge"], macos = ["~/Library/Caches/Microsoft Edge"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["windows:~/AppData/Local/Microsoft/Edge/User Data/Default/Cache"], no_match = ["windows:~/AppData/Local/Microsoft/Edge/User Data/Default"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "firefox.cache"
+version = 1
+text = "cache"
+app = "Firefox"
+category = "caches"
+zone = "aplicaciones"
+base_verdict = "listo"
+source = "https://firefox-source-docs.mozilla.org/toolkit/profile/index.html"
+quote = "~/.cache/mozilla/firefox"
+match = { paths = { linux = ["~/.cache/mozilla/firefox"], macos = ["~/Library/Caches/Firefox/Profiles"], windows = ["{local}/Mozilla/Firefox/Profiles/*/cache2"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/mozilla/firefox", "windows:~/AppData/Local/Mozilla/Firefox/Profiles/a1.default/cache2"], no_match = ["linux:~/.mozilla/firefox", "windows:~/AppData/Roaming/Mozilla/Firefox/Profiles"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.thumbnails"
+version = 1
+text = "cache"
+app = "miniaturas"
+app_en = "thumbnails"
+category = "caches"
+zone = "aplicaciones"
+base_verdict = "listo"
+source = "https://specifications.freedesktop.org/thumbnail-spec/latest/directory.html"
+quote = "thumbnails"
+match = { paths = { linux = ["~/.cache/thumbnails"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/thumbnails"], no_match = ["linux:~/thumbnails"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.user-cache"
+version = 1
+text = "cache"
+app = "{nombre}"
+category = "caches"
+zone = "aplicaciones"
+# La especificación permite borrarla, pero cada programa decide qué guarda aquí.
+base_verdict = "regenerable"
+source = "https://specifications.freedesktop.org/basedir-spec/latest/"
+quote = "non-essential"
+match = { paths = { linux = ["~/.cache/*"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/algo"], no_match = ["linux:~/.cache", "linux:~/.cache/algo/dentro"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.trash"
+version = 1
+text = "papelera"
+category = "papelera"
+zone = "documentos"
+# Vaciarla no se puede deshacer.
+base_verdict = "decide-tu"
+source = "https://specifications.freedesktop.org/trash/latest/"
+quote = "$XDG_DATA_HOME/Trash"
+match = { paths = { linux = ["~/.local/share/Trash"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/.local/share/Trash"], no_match = ["linux:~/.local/share"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.apt"
+version = 1
+text = "cache-paquetes"
+app = "apt"
+category = "caches"
+zone = "sistema"
+base_verdict = "regenerable"
+source = "https://manpages.debian.org/stable/apt/apt-get.8.en.html"
+quote = "/var/cache/apt/archives"
+match = { paths = { linux = ["/var/cache/apt/archives"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+action = { kind = "official-tool", command = ["apt-get", "clean"] }
+tests = { match = ["linux:/var/cache/apt/archives"], no_match = ["linux:/var/cache/apt"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.pacman"
+version = 1
+text = "cache-paquetes"
+app = "pacman"
+category = "caches"
+zone = "sistema"
+base_verdict = "regenerable"
+source = "https://man.archlinux.org/man/pacman.conf.5"
+quote = "/var/cache/pacman/pkg"
+match = { paths = { linux = ["/var/cache/pacman/pkg"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+action = { kind = "official-tool", command = ["pacman", "-Sc"] }
+tests = { match = ["linux:/var/cache/pacman/pkg"], no_match = ["linux:/var/lib/pacman"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.dnf"
+version = 1
+text = "cache-paquetes"
+app = "dnf"
+category = "caches"
+zone = "sistema"
+base_verdict = "regenerable"
+source = "https://dnf.readthedocs.io/en/latest/conf_ref.html"
+quote = "/var/cache/dnf"
+match = { paths = { linux = ["/var/cache/dnf"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+action = { kind = "official-tool", command = ["dnf", "clean", "packages"] }
+tests = { match = ["linux:/var/cache/dnf"], no_match = ["linux:/var/lib/dnf"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.zypper"
+version = 1
+text = "cache-paquetes"
+app = "zypper"
+category = "caches"
+zone = "sistema"
+base_verdict = "regenerable"
+source = "https://manpages.opensuse.org/Tumbleweed/zypper/zypper.8.en.html"
+quote = "/var/cache/zypp"
+match = { paths = { linux = ["/var/cache/zypp"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+action = { kind = "official-tool", command = ["zypper", "clean"] }
+tests = { match = ["linux:/var/cache/zypp"], no_match = ["linux:/var/lib/zypp"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "linux.journal"
+version = 1
+text = "registros"
+app = "systemd"
+category = "registros"
+zone = "sistema"
+base_verdict = "regenerable"
+source = "https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html"
+quote = "/var/log/journal"
+match = { paths = { linux = ["/var/log/journal"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["journalctl", "--vacuum-size=200M"] }
+tests = { match = ["linux:/var/log/journal"], no_match = ["linux:/var/log"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.coredumps"
+version = 1
+text = "volcados"
+app = "systemd"
+category = "registros"
+zone = "sistema"
+base_verdict = "regenerable"
+source = "https://www.freedesktop.org/software/systemd/man/latest/systemd-coredump.html"
+quote = "/var/lib/systemd/coredump"
+match = { paths = { linux = ["/var/lib/systemd/coredump"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:/var/lib/systemd/coredump"], no_match = ["linux:/var/lib/systemd"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.snap"
+version = 1
+text = "aplicaciones"
+app = "Aplicaciones Snap"
+app_en = "Snap applications"
+category = "aplicaciones"
+base_verdict = "protegido"
+verified = false
+source = "https://manpages.debian.org/stable/snapd/snap.8.en.html"
+quote = "remove"
+match = { paths = { linux = ["/var/lib/snapd"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["snap", "remove"] }
+tests = { match = ["linux:/var/lib/snapd"], no_match = ["linux:~/snap"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.flatpak"
+version = 1
+text = "aplicaciones"
+app = "Aplicaciones Flatpak"
+app_en = "Flatpak applications"
+category = "aplicaciones"
+base_verdict = "protegido"
+source = "https://docs.flatpak.org/en/latest/flatpak-command-reference.html"
+quote = "/var/lib/flatpak"
+match = { paths = { linux = ["/var/lib/flatpak", "~/.local/share/flatpak"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["flatpak", "uninstall", "--unused"] }
+tests = { match = ["linux:/var/lib/flatpak"], no_match = ["linux:~/.var/app"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.boot"
+version = 1
+text = "sistema-herramienta"
+app = "Arranque y núcleos"
+app_en = "Boot files and kernels"
+cmd = "el gestor de paquetes retira los núcleos antiguos"
+cmd_en = "the package manager removes old kernels"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://manpages.debian.org/stable/manpages/hier.7.en.html"
+quote = "/boot"
+match = { paths = { linux = ["/boot"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:/boot"], no_match = ["linux:~/boot"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.usr"
+version = 1
+text = "sistema"
+app = "Programas y archivos del sistema"
+app_en = "System programs and files"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://manpages.debian.org/stable/manpages/hier.7.en.html"
+quote = "/usr"
+match = { paths = { linux = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:/usr", "linux:/etc"], no_match = ["linux:~/usr"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.opt"
+version = 1
+text = "aplicaciones"
+app = "{nombre}"
+category = "aplicaciones"
+base_verdict = "protegido"
+source = "https://manpages.debian.org/stable/manpages/hier.7.en.html"
+quote = "/opt"
+match = { paths = { linux = ["/opt/*"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:/opt/google"], no_match = ["linux:/opt"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.var"
+version = 1
+text = "sistema"
+app = "Datos del sistema"
+app_en = "System data"
+category = "sistema"
+container = true
+base_verdict = "protegido"
+source = "https://manpages.debian.org/stable/manpages/hier.7.en.html"
+quote = "/var/lib"
+match = { paths = { linux = ["/var"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:/var"], no_match = ["linux:~/var"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.temp"
+version = 1
+text = "temporales"
+category = "temporales"
+zone = "aplicaciones"
+base_verdict = "listo"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = "%LOCALAPPDATA%"
+match = { paths = { windows = ["{local}/Temp"] } }
+blockers = { open_handles = true, modified_within_minutes = 1440 }
+tests = { match = ["windows:~/AppData/Local/Temp"], no_match = ["windows:~/AppData/Local", "windows:C:/Temp"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "windows.crashdumps"
+version = 1
+text = "volcados"
+app = "Windows"
+category = "registros"
+zone = "aplicaciones"
+base_verdict = "listo"
+source = "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps"
+quote = '%LOCALAPPDATA%\CrashDumps'
+match = { paths = { windows = ["{local}/CrashDumps"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["windows:~/AppData/Local/CrashDumps"], no_match = ["windows:C:/CrashDumps"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "windows.old"
+version = 1
+text = "sistema-anterior"
+cmd = "Configuración > Sistema > Almacenamiento > Archivos temporales la quita de forma segura"
+cmd_en = "Settings > System > Storage > Temporary files removes it safely"
+category = "actualizaciones-antiguas"
+zone = "sistema"
+base_verdict = "protegido"
+source = "https://support.microsoft.com/en-us/windows/delete-your-previous-version-of-windows-f8b26680-e083-c710-b757-7567d69dbb74"
+quote = "Windows.old"
+match = { paths = { windows = ["C:/Windows.old"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/Windows.old"], no_match = ["windows:~/Windows.old"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.winsxs"
+version = 1
+text = "sistema-herramienta"
+app = "Almacén de componentes (WinSxS)"
+app_en = "Component store (WinSxS)"
+cmd = "dism /online /cleanup-image /startcomponentcleanup"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder"
+quote = "StartComponentCleanup"
+match = { paths = { windows = ["C:/Windows/WinSxS"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["dism.exe", "/Online", "/Cleanup-Image", "/StartComponentCleanup"] }
+tests = { match = ["windows:C:/Windows/WinSxS"], no_match = ["windows:D:/WinSxS"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.installer"
+version = 1
+text = "sistema-herramienta"
+app = "Instaladores de programas (Installer)"
+app_en = "Program installers (Installer)"
+cmd = "desinstala los programas que no uses"
+cmd_en = "uninstall programs you do not use"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/missing-windows-installer-cache"
+quote = "Installer"
+match = { paths = { windows = ["C:/Windows/Installer"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/Windows/Installer"], no_match = ["windows:~/Installer"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.update"
+version = 1
+text = "sistema-herramienta"
+app = "Descargas de Windows Update"
+app_en = "Windows Update downloads"
+cmd = "Configuración > Sistema > Almacenamiento > Archivos temporales"
+cmd_en = "Settings > System > Storage > Temporary files"
+category = "actualizaciones-antiguas"
+zone = "sistema"
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/installing-updates-features-roles/additional-resources-for-windows-update"
+quote = 'SoftwareDistribution\Download'
+match = { paths = { windows = ["C:/Windows/SoftwareDistribution"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/Windows/SoftwareDistribution"], no_match = ["windows:~/SoftwareDistribution"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.hibernation"
+version = 1
+text = "sistema-herramienta"
+app = "Memoria de hibernación"
+app_en = "Hibernation memory"
+cmd = "powercfg /hibernate off, si no usas la hibernación"
+cmd_en = "powercfg /hibernate off, if you do not hibernate"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/disable-and-re-enable-hibernation"
+quote = "Hiberfil.sys"
+match = { paths = { windows = ["C:/hiberfil.sys"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["powercfg.exe", "/hibernate", "off"] }
+tests = { match = ["windows:C:/hiberfil.sys"], no_match = ["windows:~/hiberfil.sys"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.pagefile"
+version = 1
+text = "sistema-herramienta"
+app = "Memoria virtual"
+app_en = "Virtual memory"
+cmd = "Windows ajusta su tamaño solo"
+cmd_en = "Windows adjusts its size by itself"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/windows/client-management/system-failure-recovery-options"
+quote = "pagefile"
+match = { paths = { windows = ["C:/pagefile.sys", "C:/swapfile.sys"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/pagefile.sys"], no_match = ["windows:~/pagefile.sys"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.windows"
+version = 1
+text = "sistema"
+app = "Windows"
+category = "sistema"
+container = true
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = "%windir%"
+match = { paths = { windows = ["C:/Windows"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/Windows", 'windows:\\?\c:\WINDOWS'], no_match = ["windows:C:/Windows10", "windows:~/Windows"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.programs"
+version = 1
+text = "aplicaciones"
+app = "Programas instalados"
+app_en = "Installed programs"
+category = "aplicaciones"
+container = true
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = "%ProgramFiles%"
+match = { paths = { windows = ["C:/Program Files", "C:/Program Files (x86)"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/Program Files"], no_match = ["windows:C:/Programas"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.programdata"
+version = 1
+text = "datos-apps"
+app = "Datos comunes de los programas"
+app_en = "Shared program data"
+category = "datos-apps"
+zone = "aplicaciones"
+container = true
+base_verdict = "protegido"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = "%ProgramData%"
+match = { paths = { windows = ["C:/ProgramData"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/ProgramData"], no_match = ["windows:~/ProgramData"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.recycle"
+version = 1
+text = "papelera"
+category = "papelera"
+zone = "documentos"
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw"
+quote = "Recycle Bin"
+match = { paths = { windows = ["*:/$Recycle.Bin"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:C:/$Recycle.Bin", "windows:D:/$Recycle.Bin"], no_match = ["windows:~/$Recycle.Bin"], blocked = ["open"] }
+
+[[rule]]
+id = "windows.wsl"
+version = 1
+text = "disco-virtual"
+app = "Linux en Windows (WSL)"
+app_en = "Linux on Windows (WSL)"
+category = "maquinas-virtuales"
+zone = "desarrollo"
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/wsl/disk-space"
+quote = "ext4.vhdx"
+match = { paths = { windows = ["{local}/Packages/*/LocalState/ext4.vhdx", "{local}/wsl/*/ext4.vhdx"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["wsl.exe", "--manage"] }
+tests = { match = ["windows:~/AppData/Local/Packages/Ubuntu_x/LocalState/ext4.vhdx"], no_match = ["windows:~/AppData/Local/Packages/Ubuntu_x/LocalState"], blocked = ["open"] }
+
+[[rule]]
+id = "steam.games"
+version = 1
+text = "juegos"
+app = "Steam"
+category = "juegos"
+base_verdict = "protegido"
+source = "https://partner.steamgames.com/doc/sdk/uploading"
+quote = "steamapps"
+match = { paths = { windows = ["*:/Program Files (x86)/Steam/steamapps", "*:/SteamLibrary/steamapps"], linux = ["~/.local/share/Steam/steamapps", "~/.steam/steam/steamapps"], macos = ["~/Library/Application Support/Steam/steamapps"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/.local/share/Steam/steamapps", "windows:D:/SteamLibrary/steamapps"], no_match = ["linux:~/steamapps"], blocked = ["open"] }
+
+[[rule]]
+id = "macos.system"
+version = 1
+text = "sistema"
+app = "macOS"
+category = "sistema"
+base_verdict = "protegido"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html"
+quote = "/System"
+match = { paths = { macos = ["/System", "/usr", "/bin", "/sbin", "/private", "/Library"] } }
+blockers = { open_handles = true }
+tests = { match = ["macos:/System", "macos:/Library"], no_match = ["macos:~/Library"], blocked = ["open"] }
+
+[[rule]]
+id = "macos.applications"
+version = 1
+text = "aplicaciones"
+app = "Programas instalados"
+app_en = "Installed programs"
+category = "aplicaciones"
+container = true
+base_verdict = "protegido"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html"
+quote = "/Applications"
+match = { paths = { macos = ["/Applications", "~/Applications"] } }
+blockers = { open_handles = true }
+tests = { match = ["macos:/Applications"], no_match = ["linux:/Applications"], blocked = ["open"] }
+
+[[rule]]
+id = "macos.user-cache"
+version = 1
+text = "cache"
+app = "{nombre}"
+category = "caches"
+zone = "aplicaciones"
+base_verdict = "regenerable"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html"
+quote = "Library/Caches"
+match = { paths = { macos = ["~/Library/Caches/*"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["macos:~/Library/Caches/com.algo"], no_match = ["macos:~/Library/Caches"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "macos.logs"
+version = 1
+text = "registros"
+app = "tus aplicaciones"
+app_en = "your applications"
+category = "registros"
+zone = "aplicaciones"
+base_verdict = "regenerable"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/MacOSXDirectories/MacOSXDirectories.html"
+quote = "Logs"
+match = { paths = { macos = ["~/Library/Logs"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["macos:~/Library/Logs"], no_match = ["macos:~/Logs"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "macos.iphone-backup"
+version = 1
+text = "copias"
+app = "iPhone y iPad"
+app_en = "iPhone and iPad"
+category = "copias-seguridad"
+zone = "documentos"
+base_verdict = "decide-tu"
+source = "https://support.apple.com/en-us/108809"
+quote = "MobileSync/Backup"
+match = { paths = { macos = ["~/Library/Application Support/MobileSync/Backup"], windows = ["{roaming}/Apple Computer/MobileSync/Backup", "~/Apple/MobileSync/Backup"] } }
+blockers = { open_handles = true }
+tests = { match = ["macos:~/Library/Application Support/MobileSync/Backup"], no_match = ["macos:~/Backup"], blocked = ["open"] }
+
+[[rule]]
+id = "macos.trash"
+version = 1
+text = "papelera"
+category = "papelera"
+zone = "documentos"
+base_verdict = "decide-tu"
+verified = false
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html"
+quote = "~/Library"
+match = { paths = { macos = ["~/.Trash"] } }
+blockers = { open_handles = true }
+tests = { match = ["macos:~/.Trash"], no_match = ["macos:~/Trash"], blocked = ["open"] }
+
+[[rule]]
+id = "macos.library"
+version = 1
+text = "datos-apps"
+app = "Datos de tus aplicaciones"
+app_en = "Your applications' data"
+category = "datos-apps"
+zone = "aplicaciones"
+container = true
+base_verdict = "decide-tu"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html"
+quote = "~/Library"
+match = { paths = { macos = ["~/Library"] } }
+blockers = { open_handles = true }
+tests = { match = ["macos:~/Library"], no_match = ["macos:/Library"], blocked = ["open"] }
+
+[[rule]]
+id = "adobe.media-cache"
+version = 1
+text = "cache"
+app = "Adobe Premiere"
+category = "caches"
+zone = "fotos-video"
+base_verdict = "regenerable"
+verified = false
+source = "https://helpx.adobe.com/premiere-pro/kb/clean-media-cache-files.html"
+quote = "Media Cache"
+match = { paths = { macos = ["~/Library/Application Support/Adobe/Common/Media Cache Files"], windows = ["{roaming}/Adobe/Common/Media Cache Files"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["windows:~/AppData/Roaming/Adobe/Common/Media Cache Files"], no_match = ["windows:~/AppData/Roaming/Adobe/Common"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "windows.appdata"
+version = 1
+text = "datos-apps"
+app = "Datos de tus aplicaciones"
+app_en = "Your applications' data"
+category = "datos-apps"
+zone = "aplicaciones"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = "%LOCALAPPDATA%"
+match = { paths = { windows = ["~/AppData"] } }
+blockers = { open_handles = true }
+tests = { match = ["windows:~/AppData"], no_match = ["windows:C:/AppData"], blocked = ["open"] }
+
+[[rule]]
+id = "linux.user-data"
+version = 1
+text = "datos-apps"
+app = "Datos de tus aplicaciones ({nombre})"
+app_en = "Your applications' data ({nombre})"
+category = "datos-apps"
+zone = "aplicaciones"
+container = true
+base_verdict = "decide-tu"
+source = "https://specifications.freedesktop.org/basedir-spec/latest/"
+quote = "$HOME/.local/share"
+match = { paths = { linux = ["~/.local", "~/.config", "~/.var"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/.config", "linux:~/.local"], no_match = ["linux:~/config"], blocked = ["open"] }
+
+[[rule]]
+id = "personal.downloads"
+version = 1
+text = "personal"
+app = "Descargas"
+app_en = "Downloads"
+category = "descargas"
+zone = "descargas"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Downloads'
+match = { paths = { linux = ["{descargas}"], macos = ["{descargas}"], windows = ["{descargas}"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/Downloads", "windows:~/Downloads"], no_match = ["linux:/Downloads"], blocked = ["open"] }
+
+[[rule]]
+id = "personal.documents"
+version = 1
+text = "personal"
+app = "Documentos"
+app_en = "Documents"
+category = "documentos"
+zone = "documentos"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Documents'
+match = { paths = { linux = ["{documentos}"], macos = ["{documentos}"], windows = ["{documentos}"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/Documents", "windows:~/Documents"], no_match = ["linux:/Documents"], blocked = ["open"] }
+
+[[rule]]
+id = "personal.desktop"
+version = 1
+text = "personal"
+app = "Escritorio"
+app_en = "Desktop"
+category = "documentos"
+zone = "documentos"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Desktop'
+match = { paths = { linux = ["{escritorio}"], macos = ["{escritorio}"], windows = ["{escritorio}"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/Desktop", "windows:~/Desktop"], no_match = ["linux:/Desktop"], blocked = ["open"] }
+
+[[rule]]
+id = "personal.pictures"
+version = 1
+text = "personal"
+app = "Imágenes"
+app_en = "Pictures"
+category = "fotos"
+zone = "fotos-video"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Pictures'
+match = { paths = { linux = ["{imagenes}"], macos = ["{imagenes}"], windows = ["{imagenes}"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/Pictures", "windows:~/Pictures"], no_match = ["linux:/Pictures"], blocked = ["open"] }
+
+[[rule]]
+id = "personal.videos"
+version = 1
+text = "personal"
+app = "Vídeos"
+app_en = "Videos"
+category = "video"
+zone = "fotos-video"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Videos'
+match = { paths = { linux = ["{videos}"], macos = ["{videos}"], windows = ["{videos}"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/Videos", "windows:~/Videos"], no_match = ["linux:/Videos"], blocked = ["open"] }
+
+[[rule]]
+id = "personal.music"
+version = 1
+text = "personal"
+app = "Música"
+app_en = "Music"
+category = "audio"
+zone = "fotos-video"
+container = true
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Music'
+match = { paths = { linux = ["{musica}"], macos = ["{musica}"], windows = ["{musica}"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/Music", "windows:~/Music"], no_match = ["linux:/Music"], blocked = ["open"] }
+
+[[rule]]
+id = "downloads.installers"
+version = 1
+text = "instaladores"
+category = "descargas"
+zone = "descargas"
+base_verdict = "decide-tu"
+source = "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+quote = '%USERPROFILE%\Downloads'
+match = { under = "{descargas}", extensions = ["exe", "msi", "msix", "dmg", "pkg", "deb", "rpm", "appimage", "iso"] }
+blockers = { open_handles = true }
+tests = { match = ["windows:~/Downloads/a.exe", "linux:~/Downloads/sub/b.deb", "macos:~/Downloads/c.dmg"], no_match = ["linux:~/Documents/b.deb", "linux:~/Downloads/foto.jpg"], blocked = ["open"] }
+
+[[rule]]
+id = "vm.disks"
+version = 1
+text = "disco-virtual"
+app = "máquina virtual"
+app_en = "virtual machine"
+category = "maquinas-virtuales"
+zone = "desarrollo"
+base_verdict = "decide-tu"
+source = "https://www.qemu.org/docs/master/system/images.html"
+quote = "qcow2"
+match = { under = "~", extensions = ["qcow2", "vdi", "vmdk", "vhdx", "vhd"] }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/vm/debian.qcow2", "windows:~/VirtualBox VMs/w.vdi"], no_match = ["linux:/var/x.qcow2", "linux:~/foto.jpg"], blocked = ["open"] }

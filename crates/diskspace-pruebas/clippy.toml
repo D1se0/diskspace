@@ -1,0 +1,3 @@
+# Crea archivos de prueba: sustituye al clippy.toml raíz.
+# Ninguna crate publicada puede depender de esta salvo como dependencia de desarrollo.
+allow-unwrap-in-tests = true

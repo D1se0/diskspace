@@ -1,0 +1,488 @@
+# Herramientas de desarrollo. `quote` debe aparecer tal cual en `source`:
+# lo comprueba scripts/verificar-fuentes.py.
+
+[[rule]]
+id = "rust.target"
+version = 1
+text = "compilacion"
+app = "Rust"
+cmd = "cargo build"
+category = "artefactos-compilacion"
+base_verdict = "regenerable"
+source = "https://doc.rust-lang.org/cargo/reference/build-cache.html"
+quote = "target"
+match = { dir_name = "target", requires_sibling = ["Cargo.toml"] }
+blockers = { open_handles = true, modified_within_minutes = 30, active_days = 7 }
+tests = { match = ["all:~/p/target + Cargo.toml"], no_match = ["all:~/p/target", "all:~/p/targets + Cargo.toml"], blocked = ["open", "recent", "active"] }
+
+[[rule]]
+id = "node.modules"
+version = 1
+text = "dependencias"
+app = "Node"
+cmd = "npm install"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://docs.npmjs.com/cli/v11/configuring-npm/folders"
+quote = "node_modules"
+match = { dir_name = "node_modules", requires_sibling = ["package.json"] }
+blockers = { open_handles = true, active_days = 7, lockfiles = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"] }
+tests = { match = ["all:~/p/node_modules + package.json"], no_match = ["all:~/p/node_modules", "all:~/p/modules + package.json"], blocked = ["open", "active", "no-lockfile"] }
+
+[[rule]]
+id = "next.build"
+version = 1
+text = "compilacion"
+app = "Next.js"
+cmd = "next build"
+category = "artefactos-compilacion"
+base_verdict = "regenerable"
+source = "https://nextjs.org/docs/app/api-reference/config/next-config-js/distDir"
+quote = ".next"
+match = { dir_name = ".next", requires_sibling = ["package.json"] }
+blockers = { open_handles = true, active_days = 7 }
+tests = { match = ["all:~/web/.next + package.json"], no_match = ["all:~/web/.next", "all:~/web/next + package.json"], blocked = ["open", "active"] }
+
+[[rule]]
+id = "vite.dist"
+version = 1
+text = "compilacion"
+app = "web"
+cmd = "npm run build"
+category = "artefactos-compilacion"
+# Hay proyectos que guardan aquí archivos hechos a mano: decide la persona.
+base_verdict = "decide-tu"
+source = "https://vite.dev/config/build-options"
+quote = "outDir"
+match = { dir_name = "dist", requires_sibling = ["package.json"] }
+blockers = { open_handles = true, active_days = 7 }
+tests = { match = ["all:~/web/dist + package.json"], no_match = ["all:~/web/dist"], blocked = ["open", "active"] }
+
+[[rule]]
+id = "gradle.build"
+version = 1
+text = "compilacion"
+app = "Gradle"
+cmd = "gradle build"
+category = "artefactos-compilacion"
+base_verdict = "regenerable"
+source = "https://docs.gradle.org/current/userguide/directory_layout.html"
+quote = "build"
+match = { dir_name = "build", requires_any_sibling = ["build.gradle", "build.gradle.kts"] }
+blockers = { open_handles = true, active_days = 7 }
+tests = { match = ["all:~/app/build + build.gradle.kts", "all:~/app/build + build.gradle"], no_match = ["all:~/app/build + package.json"], blocked = ["open", "active"] }
+
+[[rule]]
+id = "python.venv"
+version = 1
+text = "dependencias"
+app = "Python"
+cmd = "python -m venv .venv && pip install -r requirements.txt"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://docs.python.org/3/library/venv.html"
+quote = "pyvenv.cfg"
+match = { any_dir = true, requires_inside = ["pyvenv.cfg"] }
+blockers = { open_handles = true, active_days = 7, lockfiles = ["requirements.txt", "uv.lock", "poetry.lock", "Pipfile.lock", "pdm.lock"] }
+tests = { match = ["all:~/p/.venv > pyvenv.cfg", "all:~/p/entorno > pyvenv.cfg"], no_match = ["all:~/p/.venv"], blocked = ["open", "active", "no-lockfile"] }
+
+[[rule]]
+id = "unity.library"
+version = 1
+text = "compilacion"
+app = "Unity"
+cmd = "Unity"
+category = "artefactos-compilacion"
+base_verdict = "regenerable"
+source = "https://docs.unity3d.com/Manual/asset-database-contents.html"
+quote = "Library"
+match = { dir_name = "Library", requires_sibling = ["Assets", "ProjectSettings"] }
+blockers = { open_handles = true, active_days = 7 }
+tests = { match = ["all:~/juego/Library + Assets + ProjectSettings"], no_match = ["all:~/juego/Library + Assets", "macos:~/Library"], blocked = ["open", "active"] }
+
+[[rule]]
+id = "unreal.intermediate"
+version = 1
+text = "compilacion"
+app = "Unreal"
+cmd = "Unreal Editor"
+category = "artefactos-compilacion"
+base_verdict = "regenerable"
+source = "https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-directory-structure"
+quote = "These files can be deleted and rebuilt"
+match = { dir_name = "Intermediate", requires_sibling = ["Content", "Config"] }
+blockers = { open_handles = true, active_days = 7 }
+tests = { match = ["all:~/juego/Intermediate + Content + Config"], no_match = ["all:~/juego/Intermediate + Content"], blocked = ["open", "active"] }
+
+[[rule]]
+id = "npm.cache"
+version = 1
+text = "cache-paquetes"
+app = "npm"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://docs.npmjs.com/cli/v11/using-npm/config"
+quote = "~/.npm"
+match = { paths = { linux = ["~/.npm/_cacache"], macos = ["~/.npm/_cacache"], windows = ["{local}/npm-cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.npm/_cacache", "windows:~/AppData/Local/npm-cache"], no_match = ["linux:~/.npm/_logs"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "yarn.cache"
+version = 1
+text = "cache-paquetes"
+app = "Yarn"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "regenerable"
+verified = false
+source = "https://classic.yarnpkg.com/en/docs/cli/cache/"
+quote = "yarn cache clean"
+match = { paths = { linux = ["~/.cache/yarn", "~/.yarn/berry/cache"], macos = ["~/Library/Caches/Yarn", "~/.yarn/berry/cache"], windows = ["{local}/Yarn/Cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/yarn"], no_match = ["linux:~/.yarn"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "pnpm.store"
+version = 1
+text = "almacen-paquetes"
+app = "pnpm"
+cmd = "pnpm install"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+verified = false
+source = "https://pnpm.io/cli/store"
+quote = "pnpm store prune"
+match = { paths = { linux = ["~/.local/share/pnpm/store"], macos = ["~/Library/pnpm/store"], windows = ["{local}/pnpm/store"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.local/share/pnpm/store"], no_match = ["linux:~/.local/share/pnpm"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "cargo.registry"
+version = 1
+text = "almacen-paquetes"
+app = "Cargo"
+cmd = "cargo fetch"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://doc.rust-lang.org/cargo/guide/cargo-home.html"
+quote = "registry/cache"
+match = { paths = { all = ["~/.cargo/registry"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["all:~/.cargo/registry"], no_match = ["all:~/.cargo", "all:~/.cargo/bin"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "go.modules"
+version = 1
+text = "almacen-paquetes"
+app = "Go"
+cmd = "go mod download"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://go.dev/ref/mod"
+quote = "$GOPATH/pkg/mod"
+match = { paths = { all = ["~/go/pkg/mod"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["all:~/go/pkg/mod"], no_match = ["all:~/go/src"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "go.build-cache"
+version = 1
+text = "cache"
+app = "Go"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://pkg.go.dev/cmd/go"
+quote = "go-build"
+match = { paths = { linux = ["~/.cache/go-build"], macos = ["~/Library/Caches/go-build"], windows = ["{local}/go-build"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/go-build", "windows:~/appdata/LOCAL/go-build"], no_match = ["linux:~/go-build"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "gradle.caches"
+version = 1
+text = "almacen-paquetes"
+app = "Gradle"
+cmd = "gradle build"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://docs.gradle.org/current/userguide/directory_layout.html"
+quote = "caches"
+match = { paths = { all = ["~/.gradle/caches"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["all:~/.gradle/caches"], no_match = ["all:~/.gradle"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "maven.repository"
+version = 1
+text = "almacen-paquetes"
+app = "Maven"
+cmd = "mvn install"
+category = "dependencias-desarrollo"
+# Aquí también caen los paquetes propios que se instalan a mano.
+base_verdict = "decide-tu"
+source = "https://maven.apache.org/settings.html"
+quote = ".m2/repository"
+match = { paths = { all = ["~/.m2/repository"] } }
+blockers = { open_handles = true }
+tests = { match = ["all:~/.m2/repository"], no_match = ["all:~/.m2"], blocked = ["open"] }
+
+[[rule]]
+id = "pip.cache"
+version = 1
+text = "cache-paquetes"
+app = "pip"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://pip.pypa.io/en/stable/topics/caching/"
+quote = "~/.cache/pip"
+match = { paths = { linux = ["~/.cache/pip"], macos = ["~/Library/Caches/pip"], windows = ["{local}/pip/Cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/pip", "macos:~/Library/Caches/pip", "windows:~/AppData/Local/pip/Cache"], no_match = ["linux:~/.config/pip"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "uv.cache"
+version = 1
+text = "cache-paquetes"
+app = "uv"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://docs.astral.sh/uv/reference/storage/"
+quote = "$HOME/.cache/uv"
+match = { paths = { linux = ["~/.cache/uv"], macos = ["~/.cache/uv"], windows = ["{local}/uv/cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/uv", "windows:~/AppData/Local/uv/cache"], no_match = ["linux:~/.local/share/uv"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "conda.pkgs"
+version = 1
+text = "almacen-paquetes"
+app = "conda"
+cmd = "conda env update"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://docs.conda.io/projects/conda/en/stable/commands/clean.html"
+quote = "unused packages"
+match = { paths = { all = ["~/miniconda3/pkgs", "~/anaconda3/pkgs", "~/miniforge3/pkgs"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["all:~/miniconda3/pkgs"], no_match = ["all:~/miniconda3/envs"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "nuget.packages"
+version = 1
+text = "almacen-paquetes"
+app = "NuGet"
+cmd = "dotnet restore"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"
+quote = "~/.nuget/packages"
+match = { paths = { all = ["~/.nuget/packages"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["all:~/.nuget/packages"], no_match = ["all:~/.nuget"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "nuget.http"
+version = 1
+text = "cache-paquetes"
+app = "NuGet"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"
+quote = '%localappdata%\NuGet\v3-cache'
+match = { paths = { windows = ["{local}/NuGet/v3-cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["windows:~/AppData/Local/NuGet/v3-cache"], no_match = ["windows:~/AppData/Roaming/NuGet"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "composer.cache"
+version = 1
+text = "cache-paquetes"
+app = "Composer"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://getcomposer.org/doc/06-config.md"
+quote = 'AppData\Local\Composer'
+match = { paths = { linux = ["~/.cache/composer"], macos = ["~/Library/Caches/composer"], windows = ["{local}/Composer"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/composer", "windows:~/AppData/Local/Composer"], no_match = ["windows:~/AppData/Roaming/Composer"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "cocoapods.cache"
+version = 1
+text = "cache-paquetes"
+app = "CocoaPods"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "regenerable"
+verified = false
+source = "https://guides.cocoapods.org/terminal/commands.html"
+quote = "cache clean"
+match = { paths = { macos = ["~/Library/Caches/CocoaPods"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["macos:~/Library/Caches/CocoaPods"], no_match = ["macos:~/.cocoapods"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "electron.cache"
+version = 1
+text = "cache-paquetes"
+app = "Electron"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "listo"
+source = "https://www.electronjs.org/docs/latest/tutorial/installation"
+quote = "~/.cache/electron"
+match = { paths = { linux = ["~/.cache/electron"], macos = ["~/Library/Caches/electron"], windows = ["{local}/electron/Cache"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/electron"], no_match = ["linux:~/electron"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "playwright.browsers"
+version = 1
+text = "almacen-paquetes"
+app = "Playwright"
+cmd = "npx playwright install"
+category = "dependencias-desarrollo"
+base_verdict = "regenerable"
+source = "https://playwright.dev/docs/browsers"
+quote = "~/.cache/ms-playwright"
+match = { paths = { linux = ["~/.cache/ms-playwright"], macos = ["~/Library/Caches/ms-playwright"], windows = ["{local}/ms-playwright"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["linux:~/.cache/ms-playwright"], no_match = ["linux:~/ms-playwright"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "jetbrains.cache"
+version = 1
+text = "cache"
+app = "JetBrains"
+category = "caches"
+zone = "desarrollo"
+# Contiene también el historial local de cambios.
+base_verdict = "decide-tu"
+source = "https://www.jetbrains.com/help/idea/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html"
+quote = "~/.cache/JetBrains"
+match = { paths = { linux = ["~/.cache/JetBrains"], macos = ["~/Library/Caches/JetBrains"], windows = ["{local}/JetBrains"] } }
+blockers = { open_handles = true }
+tests = { match = ["linux:~/.cache/JetBrains"], no_match = ["linux:~/.config/JetBrains"], blocked = ["open"] }
+
+[[rule]]
+id = "xcode.derived-data"
+version = 1
+text = "compilacion"
+app = "Xcode"
+cmd = "Xcode"
+category = "artefactos-compilacion"
+base_verdict = "regenerable"
+verified = false
+source = "https://keith.github.io/xcode-man-pages/xcodebuild.1.html"
+quote = "DerivedData"
+match = { paths = { macos = ["~/Library/Developer/Xcode/DerivedData"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["macos:~/Library/Developer/Xcode/DerivedData"], no_match = ["macos:~/Library/Developer/Xcode/Archives"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "homebrew.cache"
+version = 1
+text = "cache-paquetes"
+app = "Homebrew"
+category = "caches"
+zone = "desarrollo"
+base_verdict = "regenerable"
+source = "https://docs.brew.sh/Manpage"
+quote = "~/Library/Caches/Homebrew"
+match = { paths = { macos = ["~/Library/Caches/Homebrew"], linux = ["~/.cache/Homebrew"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+action = { kind = "official-tool", command = ["brew", "cleanup"] }
+tests = { match = ["macos:~/Library/Caches/Homebrew"], no_match = ["macos:/opt/homebrew"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "android.avd"
+version = 1
+text = "disco-virtual"
+app = "emuladores de Android"
+category = "maquinas-virtuales"
+zone = "desarrollo"
+base_verdict = "decide-tu"
+source = "https://developer.android.com/tools/variables"
+quote = "avd"
+match = { paths = { all = ["~/.android/avd"] } }
+blockers = { open_handles = true }
+tests = { match = ["all:~/.android/avd"], no_match = ["all:~/.android"], blocked = ["open"] }
+
+[[rule]]
+id = "docker.data"
+version = 1
+text = "contenedores"
+app = "Docker"
+cmd = "docker system prune"
+category = "contenedores"
+zone = "desarrollo"
+base_verdict = "protegido"
+source = "https://docs.docker.com/engine/daemon/"
+quote = "/var/lib/docker"
+match = { paths = { linux = ["/var/lib/docker"], macos = ["~/Library/Containers/com.docker.docker"], windows = ["{local}/Docker"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["docker", "system", "prune"] }
+tests = { match = ["linux:/var/lib/docker", "windows:~/AppData/Local/Docker"], no_match = ["linux:~/docker"], blocked = ["open"] }
+
+[[rule]]
+id = "podman.storage"
+version = 1
+text = "contenedores"
+app = "Podman"
+cmd = "podman system prune"
+category = "contenedores"
+zone = "desarrollo"
+base_verdict = "protegido"
+source = "https://docs.podman.io/en/latest/markdown/podman.1.html"
+quote = "containers/storage"
+match = { paths = { linux = ["~/.local/share/containers/storage", "/var/lib/containers/storage"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["podman", "system", "prune"] }
+tests = { match = ["linux:~/.local/share/containers/storage"], no_match = ["linux:~/containers/storage"], blocked = ["open"] }
+
+[[rule]]
+id = "huggingface.hub"
+version = 1
+text = "modelos"
+app = "Hugging Face"
+category = "modelos-ia"
+base_verdict = "regenerable"
+source = "https://huggingface.co/docs/huggingface_hub/guides/manage-cache"
+quote = ".cache/huggingface/hub"
+match = { paths = { all = ["~/.cache/huggingface/hub"] } }
+blockers = { open_handles = true, modified_within_minutes = 30 }
+tests = { match = ["all:~/.cache/huggingface/hub"], no_match = ["all:~/.cache/huggingface"], blocked = ["open", "recent"] }
+
+[[rule]]
+id = "ollama.models"
+version = 1
+text = "modelos"
+app = "Ollama"
+category = "modelos-ia"
+base_verdict = "decide-tu"
+source = "https://docs.ollama.com/faq"
+quote = "~/.ollama/models"
+match = { paths = { all = ["~/.ollama/models"] } }
+blockers = { open_handles = true }
+action = { kind = "official-tool", command = ["ollama", "rm"] }
+tests = { match = ["all:~/.ollama/models"], no_match = ["all:~/.ollama"], blocked = ["open"] }
+
+[[rule]]
+id = "lmstudio.models"
+version = 1
+text = "modelos"
+app = "LM Studio"
+category = "modelos-ia"
+base_verdict = "decide-tu"
+source = "https://lmstudio.ai/docs/app/advanced/import-model"
+quote = "~/.lmstudio/models"
+match = { paths = { all = ["~/.lmstudio/models"] } }
+blockers = { open_handles = true }
+tests = { match = ["all:~/.lmstudio/models"], no_match = ["all:~/.lmstudio"], blocked = ["open"] }

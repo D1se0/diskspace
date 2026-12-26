@@ -1,0 +1,11 @@
+# Enlaza para macOS sin el SDK de Apple. Solo sirve para pruebas: no crea paquetes.
+FROM diskspace-build
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/* \
+ && python3 -m pip install --no-cache-dir --break-system-packages ziglang==0.15.2 cargo-zigbuild==0.25.1 \
+ && rustup target add x86_64-apple-darwin
+ENV SDKROOT=/sdk RUSTFLAGS="-Clink-arg=-undefined -Clink-arg=dynamic_lookup"
+# Bibliotecas de Apple que se cargan al ejecutar: basta con su nombre.
+RUN set -e; tbd() { mkdir -p "$(dirname "$1")"; printf -- '--- !tapi-tbd\ntbd-version: 4\ntargets: [ x86_64-macos ]\ninstall-name: %s\nexports: []\n...\n' "$2" > "$1"; }; \
+ F=System/Library/Frameworks; \
+ for x in Foundation:C CoreFoundation:A CoreServices:A Security:A IOKit:A; do n=${x%:*}; tbd /sdk/$F/$n.framework/$n.tbd /$F/$n.framework/Versions/${x#*:}/$n; done; \
+ tbd /sdk/usr/lib/libobjc.tbd /usr/lib/libobjc.A.dylib; tbd /sdk/usr/lib/libiconv.tbd /usr/lib/libiconv.2.dylib

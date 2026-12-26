@@ -1,0 +1,35 @@
+[package]
+name = "diskspace-sesion"
+description = "Un análisis de principio a fin, para la app y la terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+diskspace-classify.workspace = true
+diskspace-clean.workspace = true
+diskspace-core.workspace = true
+diskspace-dupes.workspace = true
+diskspace-evidence.workspace = true
+diskspace-platform.workspace = true
+diskspace-scan.workspace = true
+diskspace-store.workspace = true
+jiff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+diskspace-pruebas.workspace = true
+proptest.workspace = true
+
+[dev-dependencies.criterion]
+workspace = true
+
+[[bench]]
+name = "rendimiento"
+harness = false

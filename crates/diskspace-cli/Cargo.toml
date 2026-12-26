@@ -1,0 +1,28 @@
+[package]
+name = "diskspace-cli"
+description = "Diskspace desde la terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+ctrlc.workspace = true
+diskspace-core.workspace = true
+diskspace-scan.workspace = true
+diskspace-sesion.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+diskspace-pruebas.workspace = true
+
+
+[[bin]]
+name = "diskspace"
+path = "src/main.rs"

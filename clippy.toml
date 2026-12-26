@@ -1,0 +1,20 @@
+# Solo diskspace-clean puede borrar, mover o modificar archivos del usuario.
+# Esa crate tiene su propio clippy.toml, que sustituye a este.
+allow-unwrap-in-tests = true
+disallowed-methods = [
+  { path = "std::fs::remove_file", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::remove_dir", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::remove_dir_all", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::rename", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::write", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::copy", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::hard_link", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::set_permissions", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::File::create", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::File::create_new", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::File::set_len", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::OpenOptions::write", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::OpenOptions::append", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::fs::OpenOptions::truncate", reason = "solo diskspace-clean modifica archivos" },
+  { path = "std::process::Command::new", reason = "las herramientas externas se lanzan desde diskspace-clean" },
+]

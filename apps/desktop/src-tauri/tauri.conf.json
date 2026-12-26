@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Diskspace",
+  "version": "0.1.0",
+  "identifier": "app.diskspace.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Diskspace", "width": 1280, "height": 800, "minWidth": 900, "minHeight": 600 }
+    ],
+    "security": {
+      "capabilities": ["principal"],
+      "csp": {
+        "default-src": "'none'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'",
+        "img-src": "'self'",
+        "connect-src": "ipc: http://ipc.localhost"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "plugins": {
+    "updater": { "pubkey": "", "endpoints": [], "requireSignedVersion": true, "windows": { "installMode": "passive" } }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "rpm", "appimage", "nsis", "app", "dmg"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "publisher": "Diskspace",
+    "category": "Utility",
+    "shortDescription": "Muestra qué ocupa el disco y ayuda a liberar espacio",
+    "longDescription": "Diskspace muestra qué ocupa el disco, explica qué es cada cosa y ayuda a liberar espacio sin romper nada. Todo se procesa en este equipo.",
+    "license": "MIT OR Apache-2.0",
+    "resources": { "../../../LICENCIAS-TERCEROS.txt": "LICENCIAS-TERCEROS.txt" },
+    "linux": {
+      "deb": { "section": "utils", "changelog": "../../../CHANGELOG.md" }
+    },
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "nsis": { "installMode": "currentUser", "languages": ["Spanish", "English"] }
+    },
+    "macOS": { "minimumSystemVersion": "12.0", "hardenedRuntime": true }
+  }
+}

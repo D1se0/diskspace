@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/desktop/src-tauri"]
+default-members = ["crates/*", "apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+ctrlc = { version = "3.5.4", features = ["termination"] }
+clap = { version = "4.6.10", features = ["derive"] }
+blake3 = "1.8.9"
+diskspace-clean = { path = "crates/diskspace-clean" }
+diskspace-store = { path = "crates/diskspace-store" }
+jiff = "1.1.1"
+objc2-foundation = "0.3.2"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+trash = "5.4.2"
+winsafe = { version = "0.0.29", features = ["kernel"] }
+diskspace-classify = { path = "crates/diskspace-classify" }
+diskspace-dupes = { path = "crates/diskspace-dupes" }
+diskspace-core = { path = "crates/diskspace-core" }
+diskspace-evidence = { path = "crates/diskspace-evidence" }
+diskspace-platform = { path = "crates/diskspace-platform" }
+diskspace-pruebas = { path = "crates/diskspace-pruebas" }
+diskspace-sesion = { path = "crates/diskspace-sesion" }
+diskspace-scan = { path = "crates/diskspace-scan" }
+hashbrown = "0.17.2"
+libc = "0.2.192"
+rayon = "1.12.0"
+rustix = { version = "1.1.7", features = ["fs"] }
+serde_json = "1.0.157"
+tempfile = "3.27.0"
+toml = "1.2.3"
+unicode-normalization = "0.1.26"
+thiserror = "2.0.24"
+windows-sys = "0.101.0"
+winreg = "0.56.0"
+criterion = { version = "0.8.2", default-features = false }
+proptest = "1.12"
+serde = { version = "1.0.230", features = ["derive"] }
+ts-rs = "12.0.1"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+disallowed_methods = "deny"
+unwrap_used = "deny"
+
+[profile.release]
+lto = "thin"
+strip = true

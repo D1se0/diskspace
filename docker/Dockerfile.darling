@@ -1,0 +1,8 @@
+# Darling ejecuta programas de macOS en Linux. No es un Mac: le faltan la papelera
+# (`trashItemAtURL`) y mover sin sobrescribir (`renameatx_np`).
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates unzip \
+ && curl -fsSLo /d.zip https://github.com/darlinghq/darling/releases/download/v0.1.20260608/debs_20260608.zip \
+ && echo '27469ef3932da2e91dd7fb34b70e3628a3e54b7af9fb5480051f44af35eca1fd  /d.zip' | sha256sum -c && unzip -qj /d.zip -d /d \
+ && apt-get install -y --no-install-recommends $(for p in core system cli cli-gui-common cli-python2-common; do ls /d/darling-${p}_*; done) \
+ && rm -rf /d /d.zip /var/lib/apt/lists/*
