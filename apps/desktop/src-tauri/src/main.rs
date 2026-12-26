@@ -107,10 +107,11 @@ async fn ejecutar(
     plan: u32,
     modo: ModoLimpieza,
     elegidos: Vec<u32>,
+    personales: bool,
     avisos: Channel<AvanceOperacion>,
 ) -> Result<Operacion, Rechazo> {
     aparte(&s, move |s| {
-        s.ejecutar(plan, modo, &elegidos, &mut espaciado(avisos))
+        s.ejecutar(plan, modo, &elegidos, personales, &mut espaciado(avisos))
     })
     .await
 }

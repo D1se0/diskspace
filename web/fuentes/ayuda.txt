@@ -178,10 +178,11 @@ Arguments:
   <PLAN>  Número del plan
 
 Options:
-      --confirmar   Hazlo de verdad
-      --definitivo  Borra para siempre en lugar de usar la papelera
-      --json        Escribe el resultado en JSON
-  -h, --help        Print help
+      --confirmar         Hazlo de verdad
+      --definitivo        Borra para siempre en lugar de usar la papelera
+      --incluir-personal  Con --definitivo, borra también lo que es contenido tuyo aunque haya varios elementos
+      --json              Escribe el resultado en JSON
+  -h, --help              Print help
 § historial
 Muestra lo que se ha retirado y si aún se puede restaurar
 

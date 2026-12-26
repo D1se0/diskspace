@@ -81,6 +81,8 @@ class Estado {
   propuesta = $state.raw<Capa[]>([])
   fichaDe = $state.raw<Capa | null>(null)
   bandejaAbierta = $state(true)
+  /** La persona ha leído los riesgos de borrar lo suyo para siempre. Vale solo para el plan abierto. */
+  desbloqueado = $state(false)
   filtro = $state<Veredicto | null>(null)
   vista = $state<Vista>(guardado('vista', ['mapa', 'lista'], 'mapa'))
   tema = $state<Tema>(guardado('tema', ['auto', 'claro', 'oscuro'], 'auto'))
@@ -372,6 +374,7 @@ class Estado {
     try {
       this.plan = await f()
       this.descartados = new Set()
+      this.desbloqueado = false
       if (this.pantalla !== 'revision') this.origen = this.pantalla
       this.pantalla = 'revision'
     } catch (e) {
@@ -384,12 +387,14 @@ class Estado {
   /** Lo que se haría: a la papelera va lo que tiene motivo nulo. */
   elegidos(modo: ModoLimpieza): ElementoPlan[] {
     const v = (this.plan?.elementos ?? []).filter((e) => !this.descartados.has(e.id) && (!e.motivo || (modo === 'definitivo' && e.motivo === 'sin-papelera')))
-    // El contenido personal solo se borra para siempre de uno en uno.
-    return modo === 'definitivo' && v.length > 1 ? v.filter((e) => e.veredicto !== 'decide-tu') : v
+    // Lo de la persona no se borra para siempre hasta que lo desbloquea.
+    return modo === 'definitivo' && !this.desbloqueado ? v.filter((e) => e.veredicto !== 'decide-tu') : v
   }
 
   descartar(id: number, si: boolean): void {
     if (this.ocupada) return
+    // Si cambia la lista, hay que volver a mirarla.
+    this.desbloqueado = false
     const s = new Set(this.descartados)
     if (si) s.add(id)
     else s.delete(id)
@@ -488,7 +493,8 @@ class Estado {
     const plan = this.plan
     if (!plan || this.asentando) return
     const ids = this.elegidos(modo).map((e) => e.id)
-    if (!(await this.obrar(modo, ids, async () => [await this.fuente.ejecutar(plan.id, modo, ids, this.avanzar)]))) return
+    const personales = modo === 'definitivo' && this.desbloqueado
+    if (!(await this.obrar(modo, ids, async () => [await this.fuente.ejecutar(plan.id, modo, ids, personales, this.avanzar)]))) return
     this.plan = null
     this.pantalla = 'disco'
     // Desde un nivel interior primero se vuelve a la superficie; ahí se ve bajar el testigo.

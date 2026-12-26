@@ -150,6 +150,9 @@ enum Orden {
         /// Borra para siempre en lugar de usar la papelera
         #[arg(long)]
         definitivo: bool,
+        /// Con --definitivo, borra también lo que es contenido tuyo aunque haya varios elementos
+        #[arg(long, requires = "definitivo")]
+        incluir_personal: bool,
         /// Escribe el resultado en JSON
         #[arg(long)]
         json: bool,
@@ -256,8 +259,9 @@ fn main() -> ExitCode {
             plan,
             confirmar,
             definitivo,
+            incluir_personal,
             json,
-        } => return limpieza::aplicar(plan, confirmar, definitivo, json),
+        } => return limpieza::aplicar(plan, confirmar, definitivo, incluir_personal, json),
         Orden::Historial { json, exportar } => return limpieza::historial(json, exportar),
         Orden::Restaurar {
             operacion,

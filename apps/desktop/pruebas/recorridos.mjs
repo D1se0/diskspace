@@ -115,16 +115,37 @@ const PRUEBAS = [
     assert.equal(await p.getByRole('button', { name: 'Deshacer' }).count(), 0)
     await cierra(p)
   }],
-  ['el contenido personal no se borra para siempre en grupo', async () => {
+  ['el contenido propio se borra para siempre solo tras leer los riesgos', async () => {
     const p = await pagina(nav, s.url)
     await capa(p, 'Proyectos de vídeo').focus(); await p.keyboard.press('Space')
     await p.getByRole('button', { name: 'Revisar antes de mover' }).click()
     await p.locator('.siempre summary').click()
-    await p.getByText('solo se borran para siempre de uno en uno').waitFor()
+    await p.getByText('No hay vuelta atrás').waitFor()
+    assert.equal(await p.locator('.mantener').count(), 0, 'cerrado hasta desbloquearlo')
+    const llave = p.getByRole('checkbox', { name: 'quiero borrar también lo mío' })
+    await llave.check()
+    await p.getByRole('button', { name: /^Borrar para siempre [2-9] elementos \(/ }).waitFor()
+    await p.locator('.revision .lista li button').first().click()
+    assert.equal(await llave.isChecked(), false, 'si cambia la lista hay que volver a mirarla')
     assert.equal(await p.locator('.mantener').count(), 0)
-    const quitar = p.locator('.revision li button')
-    for (let i = 1; i < (await quitar.count()); i++) await quitar.nth(i).click()
-    await p.getByRole('button', { name: /^Borrar para siempre 1 elemento \(/ }).waitFor()
+    await llave.check()
+    await p.locator('.mantener').focus(); await p.keyboard.press('Enter'); await espera(p, 500); await p.keyboard.press('Enter')
+    await p.getByText(/^Borrado para siempre: /).first().waitFor()
+    // El permiso no se queda puesto para la siguiente vez.
+    await espera(p, 1200); await capa(p, 'Grabaciones de pantalla').focus(); await p.keyboard.press('Space')
+    await p.getByRole('button', { name: 'Revisar antes de mover' }).click()
+    await p.locator('.siempre summary').click()
+    assert.equal(await llave.isChecked(), false)
+    assert.equal(await p.locator('.mantener').count(), 0)
+    await cierra(p)
+  }],
+  ['lo que no cabe en la papelera se avisa antes, con la salida a la vista', async () => {
+    const p = await pagina(nav, s.url, { percance: 'no-cabe' })
+    await capa(p, 'Proyectos de vídeo').focus(); await p.keyboard.press('Space')
+    await p.getByRole('button', { name: 'Revisar antes de mover' }).click()
+    await p.getByRole('heading', { name: 'No pueden ir a la papelera' }).waitFor()
+    assert.equal(await p.getByRole('button', { name: 'Mover a la papelera' }).count(), 0)
+    assert.ok(await p.getByRole('checkbox', { name: 'quiero borrar también lo mío' }).isVisible())
     await cierra(p)
   }],
   ['vaciar solo lo de Diskspace libera espacio y ya no se puede deshacer', async () => {
@@ -368,7 +389,7 @@ const PRUEBAS = [
     assert.equal(await p.locator('.grupo input').count() - marcadas, n)
     await p.getByRole('button', { name: 'Revisar antes de mover' }).click()
     await p.getByText(/Se queda otra copia idéntica en/).first().waitFor()
-    assert.equal(await p.locator('.revision li').count(), marcadas)
+    assert.equal(await p.locator('.revision .lista li').count(), marcadas)
     await p.getByRole('button', { name: 'Mover a la papelera' }).click()
     await p.getByText('Movido a la papelera').waitFor()
     await ir(p, 'copias')

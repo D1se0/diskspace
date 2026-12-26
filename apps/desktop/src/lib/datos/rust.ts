@@ -25,7 +25,7 @@ export class FuenteRust implements FuenteDatos {
   propuesta: FuenteDatos['propuesta'] = () => invoke('propuesta')
   registro: FuenteDatos['registro'] = () => invoke('registro')
   planificar: FuenteDatos['planificar'] = (ids) => invoke('planificar', { ids })
-  ejecutar: FuenteDatos['ejecutar'] = (plan, modo, elegidos, avisar) => invoke('ejecutar', { plan, modo, elegidos, avisos: avances(avisar) })
+  ejecutar: FuenteDatos['ejecutar'] = (plan, modo, elegidos, personales, avisar) => invoke('ejecutar', { plan, modo, elegidos, personales, avisos: avances(avisar) })
   detener: FuenteDatos['detener'] = () => invoke('detener')
   restaurar: FuenteDatos['restaurar'] = (ids, otroNombre, avisar) => invoke('restaurar', { ids, otroNombre, avisos: avances(avisar) })
   vaciar: FuenteDatos['vaciar'] = (ids, avisar) => invoke('vaciar', { ids, avisos: avances(avisar) })

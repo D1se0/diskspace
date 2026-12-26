@@ -93,3 +93,5 @@
 | 89 | Las descargas no incluyen macOS | Nadie ha ejecutado la app en un Mac. Se activa con una variable cuando se pruebe |
 | 90 | Los flujos de GitHub se ensayan antes en local | `ensayar-ci.sh` lee los pasos del propio flujo: no hay dos versiones que mantener. Encontró tres fallos que los contenedores habituales tapaban |
 | 91 | Un enlace se compara también con su destino real en Windows | Podía nombrarlo en corto o con otras mayúsculas, y la carpeta enlazada salía como «Listo» |
+| 92 | El contenido propio se puede borrar para siempre en grupo, si la persona lo desbloquea | Lo pidió su autor: con la papelera llena no había salida. El permiso se pide en cada operación, después de los riesgos, y lo exige el motor. No abre lo protegido ni lo que está en uso |
+| 93 | Lo que no cabe en la papelera de Windows se sabe al preparar el plan | Se cuenta lo que ya hay en ella y lo anterior del plan: si no, Windows podría hacer sitio borrando lo antiguo, que se prometió poder devolver |

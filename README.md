@@ -35,10 +35,10 @@ Los analizadores de disco te dicen que una carpeta ocupa 24 GB. **Diskspace te d
 
 | Sistema | Descarga | Después |
 |---|---|---|
-| **Windows 11** | [Instalador x64](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.0_x64-setup.exe) · [ARM64](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.0_arm64-setup.exe) | Ábrelo. No pide permisos de administrador |
-| **Debian, Ubuntu** | [`.deb`](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.0_amd64.deb) | `sudo apt install ./Diskspace_0.1.0_amd64.deb` |
-| **Fedora** | [`.rpm`](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace-0.1.0-1.x86_64.rpm) | `sudo dnf install ./Diskspace-0.1.0-1.x86_64.rpm` |
-| **Otros Linux** | [AppImage](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.0_amd64.AppImage) | `chmod +x Diskspace_0.1.0_amd64.AppImage` y ábrelo |
+| **Windows 11** | [Instalador x64](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.1_x64-setup.exe) · [ARM64](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.1_arm64-setup.exe) | Ábrelo. No pide permisos de administrador |
+| **Debian, Ubuntu** | [`.deb`](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.1_amd64.deb) | `sudo apt install ./Diskspace_0.1.1_amd64.deb` |
+| **Fedora** | [`.rpm`](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace-0.1.1-1.x86_64.rpm) | `sudo dnf install ./Diskspace-0.1.1-1.x86_64.rpm` |
+| **Otros Linux** | [AppImage](https://github.com/D1se0/diskspace/releases/latest/download/Diskspace_0.1.1_amd64.AppImage) | `chmod +x Diskspace_0.1.1_amd64.AppImage` y ábrelo |
 | **Solo la terminal** | [Linux](https://github.com/D1se0/diskspace/releases/latest/download/diskspace-terminal-linux-x86_64.tar.gz) · [Windows](https://github.com/D1se0/diskspace/releases/latest/download/diskspace-terminal-windows-x86_64.exe) | Un único programa, sin instalación |
 
 > [!NOTE]
@@ -137,10 +137,11 @@ También: `scan`, `vaciar`, `historial`, `duplicados`, `proyectos`, `crecido`, `
 
 - **Revisas antes de mover.** Nada se retira sin que veas la lista completa.
 - **Se vuelve a comprobar justo antes.** Si algo ha cambiado desde que lo revisaste, se omite.
+- **Lo tuyo lo decides tú.** Fotos, vídeos y documentos nunca se proponen solos, pero puedes retirarlos. Para borrarlos para siempre hay que leer los riesgos y desbloquearlo en cada operación.
 - **La papelera no se confunde con espacio libre.** Mover no libera hasta vaciar, y la app lo dice así.
 - **Aguanta cortes.** Si se va la luz a media operación, al volver sabe qué se movió y qué no.
 - **Una sola pieza toca tus archivos.** El resto del código no puede hacerlo, y una comprobación automática lo vigila.
-- **Una única conexión posible:** buscar versiones nuevas, y se puede desactivar. La 0.1.0 no la lleva activada.
+- **Una única conexión posible:** buscar versiones nuevas, y se puede desactivar. La 0.1.1 no la lleva activada.
 
 Más en [privacidad](docs/PRIVACIDAD.md), [seguridad](docs/SEGURIDAD.md) y [amenazas](docs/AMENAZAS.md).
 

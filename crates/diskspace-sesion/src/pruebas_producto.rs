@@ -46,7 +46,7 @@ fn duplicados_de_principio_a_fin() {
     assert!(p.elementos.iter().all(|e| e.motivo.is_none()), "{p:?}");
     let el: Vec<u32> = p.elementos.iter().map(|e| e.id).collect();
     let o = s
-        .ejecutar(p.id, ModoLimpieza::Papelera, &el, &mut |_| {})
+        .ejecutar(p.id, ModoLimpieza::Papelera, &el, false, &mut |_| {})
         .unwrap();
     assert!(
         o.elementos.iter().all(|e| e.estado == E::EnPapelera),

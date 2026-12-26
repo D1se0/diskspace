@@ -187,6 +187,7 @@ impl Taller {
             }
             !repetido
         });
+        self.lo_que_no_cabe(&mut v);
         v.sort_by(|a, b| {
             let clave = |e: &Elemento| (e.motivo.is_some(), std::cmp::Reverse(e.datos.veredicto));
             clave(a)
@@ -207,6 +208,25 @@ impl Taller {
             elementos: v.into_iter().map(|e| e.datos).collect(),
             instantaneas,
         })
+    }
+
+    /// Aparta lo que no cabe en la papelera de su disco, contando lo que ya hay
+    /// en ella y lo anterior del plan: Windows haría sitio borrando lo antiguo.
+    fn lo_que_no_cabe(&self, v: &mut [Elemento]) {
+        let mut huecos = std::collections::HashMap::new();
+        for e in v.iter_mut().filter(|e| e.motivo.is_none()) {
+            let hueco = huecos
+                .entry(e.identidad.volumen)
+                .or_insert_with(|| self.papelera.hueco(&e.ruta));
+            let Some(h) = hueco else { continue };
+            let ocupa = e.datos.en_disco;
+            if ocupa <= *h {
+                *h -= ocupa;
+            } else {
+                e.motivo = Some(M::SinPapelera);
+                e.datos.motivo = e.motivo;
+            }
+        }
     }
 
     fn preparar(&self, c: Candidato, procesos: &Procesos) -> Elemento {
@@ -340,6 +360,24 @@ impl Taller {
         cancelar: &AtomicBool,
         avisar: Avisar<'_>,
     ) -> R<Operacion> {
+        self.ejecutar_con(plan, modo, elegidos, false, cancelar, avisar)
+    }
+
+    /// Como [`Self::ejecutar`]. Con `personales`, la persona ha leído los riesgos y
+    /// pide borrar para siempre también varios elementos suyos a la vez.
+    /// No abre nada más: lo protegido y lo que está en uso se quedan igual.
+    ///
+    /// # Errors
+    /// Los de [`Self::ejecutar`].
+    pub fn ejecutar_con(
+        &mut self,
+        plan: u32,
+        modo: ModoLimpieza,
+        elegidos: &[u32],
+        personales: bool,
+        cancelar: &AtomicBool,
+        avisar: Avisar<'_>,
+    ) -> R<Operacion> {
         let _c = self.en_exclusiva()?;
         let g = self.buscar_plan(plan)?;
         let lista: Vec<Elemento> = g
@@ -357,7 +395,7 @@ impl Taller {
             return Err(Fallo::con(M::Otro, "ese plan ya se ha usado"));
         }
         let rutas: Vec<PathBuf> = lista.iter().map(|e| e.ruta.clone()).collect();
-        let personal_en_grupo = modo == ModoLimpieza::Definitivo && lista.len() > 1;
+        let personal_en_grupo = !personales && modo == ModoLimpieza::Definitivo && lista.len() > 1;
         let mut procesos = (Instant::now(), Procesos::tomar());
         let total = lista.len();
         let mut detenida = false;

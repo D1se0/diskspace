@@ -31,6 +31,11 @@ pub trait Papelera: Send + Sync {
     /// Hay papelera para esta ruta, hasta donde se puede saber sin probar.
     fn disponible(&self, ruta: &Path) -> bool;
 
+    /// Bytes que aún caben en la papelera de ese disco, si tiene un tope.
+    fn hueco(&self, _ruta: &Path) -> Option<u64> {
+        None
+    }
+
     /// Mueve algo a la papelera. Llama a `registrar` antes de tocar nada.
     ///
     /// # Errors
@@ -390,6 +395,10 @@ mod so {
                 ruta.components().next(),
                 Some(Component::Prefix(p)) if matches!(p.kind(), P::Disk(_) | P::VerbatimDisk(_))
             ) && !cambia_al_mover(ruta)
+        }
+
+        fn hueco(&self, ruta: &Path) -> Option<u64> {
+            diskspace_platform::hueco_papelera(ruta)
         }
 
         fn enviar(

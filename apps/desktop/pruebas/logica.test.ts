@@ -16,7 +16,7 @@ async function contenido(s: Simulador, id: number, bytes: number, elementos: num
 const nada = () => {}
 async function retirar(s: Simulador, ids: number[]) {
   const p = await s.planificar(ids)
-  return s.ejecutar(p.id, 'papelera', p.elementos.map((e) => e.id), nada)
+  return s.ejecutar(p.id, 'papelera', p.elementos.map((e) => e.id), false, nada)
 }
 
 describe('simulador', () => {

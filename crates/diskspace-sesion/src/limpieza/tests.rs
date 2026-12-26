@@ -84,7 +84,9 @@ fn retirar_y_deshacer_actualiza_el_analisis() {
     let ids: Vec<u32> = p.elementos.iter().map(|e| e.id).collect();
     let mut avisos = 0;
     let o = s
-        .ejecutar(p.id, ModoLimpieza::Papelera, &ids, &mut |_| avisos += 1)
+        .ejecutar(p.id, ModoLimpieza::Papelera, &ids, false, &mut |_| {
+            avisos += 1
+        })
         .unwrap();
     assert_eq!(avisos, ids.len());
     assert!(
@@ -134,7 +136,7 @@ fn retirar_y_deshacer_actualiza_el_analisis() {
     let p = s.planificar(&[grupo.id]).unwrap();
     assert_eq!(p.elementos.len(), 2);
     let ids: Vec<u32> = p.elementos.iter().map(|e| e.id).collect();
-    s.ejecutar(p.id, ModoLimpieza::Papelera, &ids, &mut |_| {})
+    s.ejecutar(p.id, ModoLimpieza::Papelera, &ids, false, &mut |_| {})
         .unwrap();
     let o = s.vaciar(&ids, &mut |_| {}).unwrap();
     assert!(o[0].elementos.iter().all(|e| e.estado == E::Borrado));

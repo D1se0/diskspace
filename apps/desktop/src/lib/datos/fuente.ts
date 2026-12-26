@@ -51,7 +51,7 @@ export interface FuenteDatos {
   registro(): Promise<EstadoRegistro>
   /** Prepara un plan. No cambia nada. Los fallos llegan como `Rechazo`. */
   planificar(ids: number[]): Promise<Plan>
-  ejecutar(plan: number, modo: ModoLimpieza, elegidos: number[], avisar: (a: AvanceOperacion) => void): Promise<Operacion>
+  ejecutar(plan: number, modo: ModoLimpieza, elegidos: number[], personales: boolean, avisar: (a: AvanceOperacion) => void): Promise<Operacion>
   /** Detiene la operación en marcha antes del siguiente elemento. */
   detener(): Promise<void>
   /** Devuelve elementos del historial a su sitio, sin sobrescribir. */

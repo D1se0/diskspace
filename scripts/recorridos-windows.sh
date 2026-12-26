@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Recorre la app compilada en el cliente Windows de `.env`, en WebView2, con una carpeta
-# inventada en un disco virtual propio. Exige una sesión de escritorio abierta de ese usuario.
+# inventada en un disco virtual propio. Exige una sesión de escritorio abierta: la de ese usuario,
+# o la de quien diga DISKSPACE_WIN_ESCRITORIO, con su permiso. El ejecutable va en C:\diskspace-test.
 # Uso: scripts/recorridos-windows.sh <diskspace-desktop.exe instalado en Windows> [capturas]
 set -euo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"; cd "$raiz"
@@ -8,7 +9,7 @@ exe="$1"; salida="${2:-$(mktemp -d)}"; mkdir -p "$salida"
 set -a; . ./.env; set +a; export SSHPASS="$DISKSPACE_WIN_PASS"
 fin() {
   ./scripts/win.sh 2>/dev/null <<'X' || true
-Get-Process diskspace-desktop -EA 0 | ? SessionId -ne 0 | Stop-Process; Start-Sleep 2
+Get-Process diskspace-desktop -EA 0 | ? Path -like 'C:\diskspace-test\*' | Stop-Process -Force; Start-Sleep 2
 Unregister-ScheduledTask diskspace-recorridos -Confirm:$false -EA 0
 $v='C:\diskspace-test\casa.vhdx'; $g='C:\diskspace-test\disco.txt'
 if(Test-Path $v){ "select vdisk file=$v`ndetach vdisk" | Set-Content $g -Encoding ascii; diskpart /s $g | Out-Null; Remove-Item $g,$v }
@@ -17,7 +18,7 @@ X
   kill "${tunel:-}" 2>/dev/null || true
 }
 trap fin EXIT
-{ echo "\$exe='$exe'"; cat <<'X'; } | ./scripts/win.sh
+{ echo "\$exe='$exe'; \$quien='${DISKSPACE_WIN_ESCRITORIO:-$DISKSPACE_WIN_USER}'"; cat <<'X'; } | ./scripts/win.sh
 $v='C:\diskspace-test\casa.vhdx'; $g='C:\diskspace-test\disco.txt'
 if((Test-Path V:\) -or (Test-Path $v)){'V: o el disco virtual ya existen: no se toca nada'; exit 1}
 "create vdisk file=$v maximum=12288 type=expandable`nselect vdisk file=$v`nattach vdisk`ncreate partition primary`nformat fs=ntfs label=Diskspace quick`nassign letter=V" | Set-Content $g -Encoding ascii
@@ -39,7 +40,7 @@ mk 'Pictures\boda.jpg' 300MB 1460; mk 'Videos\viaje.mp4' 700MB 730; mk 'Document
 Start-Process '$exe'
 "@ | Set-Content C:\diskspace-test\recorridos.ps1 -Encoding utf8
 $a=New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\diskspace-test\recorridos.ps1'
-$p=New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive
+$p=New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$quien" -LogonType Interactive
 Register-ScheduledTask diskspace-recorridos -Action $a -Principal $p -Force | Out-Null; Start-ScheduledTask diskspace-recorridos
 1..40 | % { if(!(Get-Process diskspace-desktop -EA 0 | ? SessionId -ne 0)){Start-Sleep -Milliseconds 500} }
 if(!(Get-Process diskspace-desktop -EA 0 | ? SessionId -ne 0)){'la app no se ha abierto: ¿hay sesión de escritorio?'; exit 1}

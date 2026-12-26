@@ -423,6 +423,19 @@ fn lo_personal_no_se_borra_en_grupo() {
             .all(|e| e.motivo == Some(M::PersonalEnGrupo))
     );
     assert!(x.exists() && y.exists());
+    // Salvo que lo pida expresamente. Lo protegido sigue sin tocarse.
+    let clave = b.archivo("p/z/.ssh/id", "clave");
+    let z = b.archivo("p/w", "w");
+    let p = t
+        .planificar(vec![v(&y), v(&z), v(&b.casa.join("p/z"))])
+        .unwrap();
+    let ids: Vec<u32> = p.elementos.iter().map(|e| e.id).collect();
+    let o = t
+        .ejecutar_con(p.id, Modo::Definitivo, &ids, true, &NO, &mut nada)
+        .unwrap();
+    let borrados = o.elementos.iter().filter(|e| e.estado == E::Borrado);
+    assert_eq!(borrados.count(), 2);
+    assert!(!y.exists() && !z.exists() && clave.exists());
     let p = t.planificar(vec![v(&x)]).unwrap();
     let o = t
         .ejecutar(p.id, Modo::Definitivo, &[p.elementos[0].id], &NO, &mut nada)
@@ -556,6 +569,64 @@ fn dos_ventanas_no_trabajan_a_la_vez() {
     })
     .unwrap();
     assert!(visto && g.exists() && !f.exists());
+}
+
+/// Una papelera con tope: lo que no cabe se sabe antes de empezar.
+#[test]
+fn lo_que_no_cabe_en_la_papelera_se_avisa() {
+    struct Pequena;
+    impl Papelera for Pequena {
+        fn disponible(&self, _: &Path) -> bool {
+            true
+        }
+        fn hueco(&self, _: &Path) -> Option<u64> {
+            Some(20_000)
+        }
+        fn enviar(
+            &self,
+            _: Objetivo<'_>,
+            _: &mut dyn FnMut(&Lugar) -> Result<(), Fallo>,
+            _: &dyn Fn(Paso),
+        ) -> Result<Lugar, Fallo> {
+            Err(M::SinPapelera.into())
+        }
+        fn buscar(&self, _: Objetivo<'_>) -> Option<Lugar> {
+            None
+        }
+        fn describe(&self, _: &Path, _: &Path) -> bool {
+            false
+        }
+    }
+    let b = Banco::nuevo();
+    let largo = "v".repeat(12_000);
+    let v: Vec<_> = ["v/a", "v/b", "v/c"]
+        .iter()
+        .enumerate()
+        .map(|(i, r)| b.archivo(r, if i < 2 { &largo } else { "poco" }))
+        .collect();
+    let (mut t, _) = Taller::con(
+        &b.raiz().join("datos"),
+        contexto(&b.casa),
+        Box::new(Pequena),
+        Box::new(|_| ()),
+    )
+    .unwrap();
+    let p = t
+        .planificar(
+            v.iter()
+                .map(|f| candidato(f, Veredicto::DecideTu))
+                .collect(),
+        )
+        .unwrap();
+    let motivos: Vec<_> = p.elementos.iter().map(|e| e.motivo).collect();
+    // Cabe uno de los grandes y el pequeño; el otro grande ya no.
+    assert_eq!(motivos, [None, None, Some(M::SinPapelera)]);
+    let ids: Vec<u32> = p.elementos.iter().map(|e| e.id).collect();
+    let o = t
+        .ejecutar_con(p.id, Modo::Definitivo, &ids, true, &NO, &mut nada)
+        .unwrap();
+    assert!(o.elementos.iter().all(|e| e.estado == E::Borrado));
+    assert!(v.iter().all(|f| !f.exists()));
 }
 
 /// Una papelera que no puede: nada se borra por su cuenta.

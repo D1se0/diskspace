@@ -2,7 +2,7 @@ import type { Mineral } from './disco'
 
 export type Etapa = 'publicar' | 'despues' | 'estudio' | 'descartado'
 export const ETAPAS: Record<Etapa, { nombre: string; texto: string }> = {
-  publicar: { nombre: 'Lo siguiente', texto: 'Lo que más falta hace ahora que la 0.1.0 está fuera.' },
+  publicar: { nombre: 'Lo siguiente', texto: 'Lo que más falta hace ahora.' },
   despues: { nombre: 'Después', texto: 'Comprobar y completar lo que hoy está escrito, pero no probado en el sitio real.' },
   estudio: { nombre: 'En estudio', texto: 'Ideas con sentido y sin compromiso.' },
   descartado: { nombre: 'Descartado por ahora', texto: 'Se evaluó y hoy no compensa.' },

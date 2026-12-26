@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import type { ElementoPlan } from '../contrato/ElementoPlan'
   import { app, VEREDICTOS } from '../estado.svelte'
   import { mostrable, numero, tamano } from '../formato'
@@ -20,7 +21,9 @@
   const siempre = $derived(app.elegidos('definitivo'))
   const maximo = $derived(van.some((e) => e.recuperableEsMaximo))
   const personales = $derived(van.filter((e) => e.veredicto === 'decide-tu' && e.categoria !== 'duplicados').length)
-  const personalesFuera = $derived(siempre.length === 1 && siempre[0]!.veredicto === 'decide-tu' ? 0 : todos.filter((e) => (!e.motivo || e.motivo === 'sin-papelera') && e.veredicto === 'decide-tu' && !app.descartados.has(e.id)).length)
+  /** El botón nace debajo: en una ventana baja quedaría fuera de la vista. */
+  const alBoton = async () => { await tick(); document.querySelector('.siempre .mantener')?.scrollIntoView({ block: 'center' }) }
+  const mios = $derived(todos.filter((e) => (!e.motivo || e.motivo === 'sin-papelera') && e.veredicto === 'decide-tu' && !app.descartados.has(e.id)))
   const hay = $derived(todos.some((e) => !e.motivo || e.motivo === 'sin-papelera'))
   const cifra = (e: ElementoPlan) => (e.recuperableEsMaximo ? t.hasta(tamano(e.recuperable, app.idioma)) : tamano(e.recuperable, app.idioma))
   const n = (x: number) => numero(x, app.idioma)
@@ -99,10 +102,16 @@
       {:else if hay && !sinPapelera.length}<p>{l.todoFuera}</p>{/if}
       <button class="boton" onclick={() => app.cerrarPantalla()}>{l.volver}</button>
       {#if hay}
-        <details class="siempre" open={sinPapelera.length > 0 && !van.length}>
+        <details class="siempre" open={sinPapelera.length > 0}>
           <summary>{l.definitivo}</summary>
           <p>{l.definitivoT}</p>
-          {#if personalesFuera}<p>{l.personalesNo(personalesFuera, n(personalesFuera))}</p>{/if}
+          {#if mios.length}
+            <div class="mio">
+              <p><strong>{l.tuyo(mios.length, n(mios.length), tamano(suma(mios), app.idioma))}</strong></p>
+              <ul class="riesgos">{#each l.riesgos as r, i (r)}{#if i !== 1 || mios.some((e) => e.categoria !== 'duplicados')}<li>{r}</li>{/if}{/each}{#if mios.some((e) => e.nube)}<li>{l.riesgoNube}</li>{/if}</ul>
+              <label><input type="checkbox" bind:checked={app.desbloqueado} disabled={app.ocupada} onchange={alBoton} /> <span>{l.desbloquear}</span></label>
+            </div>
+          {/if}
           {#if siempre.length}<Mantener etiqueta={l.borrar(siempre.length, n(siempre.length), tamano(suma(siempre), app.idioma))} accion={() => void app.confirmar('definitivo')} />{/if}
         </details>
       {/if}
@@ -139,6 +148,11 @@
   .siempre { margin-top: 10px; border-top: 1px solid var(--linea); padding-top: 12px; }
   .siempre summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--linea-fuerte); width: fit-content; }
   .siempre p { margin: 8px 0 10px; }
+  .mio { border: 1.5px solid var(--cinabrio); border-radius: 3px; padding: 4px 14px 12px; margin: 12px 0 14px; }
+  .riesgos { border: 0; margin: 0 0 12px; padding-left: 1.1em; list-style: disc; }
+  .riesgos li { display: list-item; padding: 3px 0; border: 0; content-visibility: visible; font-size: 14.5px; }
+  .mio label { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; cursor: pointer; }
+  .mio input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accion); }
   @media (max-width: 1120px) {
     .revision { grid-template-columns: minmax(0, 1fr) 292px; }
     .lista { padding: 18px 18px 30px; }

@@ -51,7 +51,7 @@ function inverso(a: number, n: number): number {
 }
 
 /** Fallos que se pueden provocar. */
-export const PERCANCES = ['pegas', 'parcial', 'lenta', 'ocupado', 'lleno', 'cierre', 'sin-registro', 'viejo', 'desconexion', 'primera-vez', 'copias-lentas', 'ampliable', 'actualizacion', 'al-dia', 'sin-red', 'firma'] as const
+export const PERCANCES = ['pegas', 'no-cabe', 'parcial', 'lenta', 'ocupado', 'lleno', 'cierre', 'sin-registro', 'viejo', 'desconexion', 'primera-vez', 'copias-lentas', 'ampliable', 'actualizacion', 'al-dia', 'sin-red', 'firma'] as const
 export type Percance = (typeof PERCANCES)[number]
 
 /** Un archivo con el mismo contenido que su vecino por tamaño. */
@@ -371,6 +371,7 @@ export class SimuladorDisco {
       pon(elementos.length - 3, { motivo: 'sin-papelera' })
       pon(elementos.length - 4, { motivo: 'protegido', detalle: '/home/ana/.cache/tienda-2024/.ssh' })
     }
+    if (this.percance === 'no-cabe') elementos.filter((e) => e.veredicto === 'decide-tu').forEach((e) => Object.assign(e, { motivo: 'sin-papelera' }))
     elementos.sort((a, b) => Number(!!a.motivo) - Number(!!b.motivo))
     const plan = { id, creado: AHORA, elementos, instantaneas: this.percance === 'pegas' }
     this.planes.set(id, plan)
@@ -412,14 +413,15 @@ export class SimuladorDisco {
     return true
   }
 
-  async ejecutar(id: number, modo: ModoLimpieza, elegidos: number[], avisar: (a: AvanceOperacion) => void): Promise<Operacion> {
+  async ejecutar(id: number, modo: ModoLimpieza, elegidos: number[], personales: boolean, avisar: (a: AvanceOperacion) => void): Promise<Operacion> {
     const plan = this.planes.get(id)!
     if (this.percance === 'lleno') throw { motivo: 'disco-lleno', detalle: 'No space left on device (os error 28)' } satisfies Rechazo
     const lista = plan.elementos.filter((e) => elegidos.includes(e.id))
     const hechos: ElementoHistorial[] = lista.map((e) => this.elemento(e))
     const no = (i: number, motivo: MotivoLimpieza, detalle: string | null = null) => (hechos[i] = { ...hechos[i]!, estado: 'omitido', motivo, detalle })
     const entera = await this.recorrer(lista, avisar, (e, i) => {
-      if (this.percance === 'parcial' && i === 1) no(i, 'cambiado')
+      if (modo === 'definitivo' && !personales && lista.length > 1 && e.veredicto === 'decide-tu') no(i, 'personal-en-grupo')
+      else if (this.percance === 'parcial' && i === 1) no(i, 'cambiado')
       else if (this.percance === 'parcial' && i === 2) no(i, 'en-uso', 'node (4312)')
       else hechos[i] = this.hecho(e, modo)
     }, this.percance === 'lenta')

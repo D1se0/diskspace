@@ -145,20 +145,22 @@ impl Sesion {
         self.con_taller(|t| t.plan(id))
     }
 
-    /// Ejecuta un plan revisado y actualiza el análisis.
+    /// Ejecuta un plan revisado y actualiza el análisis. `personales` permite borrar
+    /// para siempre varias cosas de la persona a la vez.
     ///
     /// # Errors
-    /// Los de [`Taller::ejecutar`].
+    /// Los de [`Taller::ejecutar_con`].
     pub fn ejecutar(
         &self,
         plan: u32,
         modo: ModoLimpieza,
         elegidos: &[u32],
+        personales: bool,
         avisar: &mut dyn FnMut(AvanceOperacion),
     ) -> R<Operacion> {
         self.parar.store(false, Ordering::Relaxed);
         let (o, rutas) = self.con_taller(|t| {
-            let o = t.ejecutar(plan, modo, elegidos, &self.parar, avisar)?;
+            let o = t.ejecutar_con(plan, modo, elegidos, personales, &self.parar, avisar)?;
             let r = t.rutas(elegidos)?;
             Ok((o, r))
         })?;

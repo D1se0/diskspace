@@ -28,6 +28,8 @@ use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
+pub use windows::hueco_papelera;
 
 /// Qué es una entrada de directorio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

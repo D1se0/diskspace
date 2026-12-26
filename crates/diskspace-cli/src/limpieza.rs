@@ -30,7 +30,7 @@ const fn motivo(m: M) -> &'static str {
         M::Desaparecido => "ya no existe",
         M::Enlace => "es un enlace a otro sitio",
         M::OtroVolumen => "parte de su contenido está en otro disco",
-        M::SinPapelera => "este disco no tiene papelera disponible",
+        M::SinPapelera => "su disco no tiene papelera, o no cabe en ella",
         M::SinPermiso => "falta permiso",
         M::Herramienta => "se limpia con su propio programa",
         M::YaEnPapelera => "ya está en la papelera",
@@ -42,7 +42,9 @@ const fn motivo(m: M) -> &'static str {
         M::SinRastro => "ya no está en la papelera, o su disco no está conectado",
         M::SinCopia => "no he podido comprobar que quede otra copia idéntica",
         M::SinDisco => "su disco no está conectado",
-        M::PersonalEnGrupo => "es contenido tuyo: solo se borra para siempre de uno en uno",
+        M::PersonalEnGrupo => {
+            "es contenido tuyo: para borrar varios a la vez, añade --incluir-personal"
+        }
         M::Otro => "ha fallado",
     }
 }
@@ -173,6 +175,13 @@ pub(crate) fn mostrar(p: &Plan) -> String {
     }
     if si.is_empty() {
         t.push_str("\nNo hay nada que mover.\n");
+        if p.elementos.iter().any(|e| e.motivo == Some(M::SinPapelera)) {
+            let _ = writeln!(
+                t,
+                "Lo que no va a la papelera se puede borrar para siempre: diskspace apply {} --definitivo --confirmar",
+                p.id
+            );
+        }
         return t;
     }
     let hasta = if si.iter().any(|e| e.recuperable_es_maximo) {
@@ -238,7 +247,13 @@ fn contar(o: &Operacion) -> String {
     t
 }
 
-pub(crate) fn aplicar(id: u32, confirmar: bool, definitivo: bool, json: bool) -> ExitCode {
+pub(crate) fn aplicar(
+    id: u32,
+    confirmar: bool,
+    definitivo: bool,
+    personales: bool,
+    json: bool,
+) -> ExitCode {
     let s = Arc::new(Sesion::nueva());
     abrir(&s);
     let p = match s.plan(id) {
@@ -260,7 +275,7 @@ pub(crate) fn aplicar(id: u32, confirmar: bool, definitivo: bool, json: bool) ->
     };
     detener_con_ctrl_c(&s);
     let ids: Vec<u32> = p.elementos.iter().map(|e| e.id).collect();
-    match s.ejecutar(id, modo, &ids, &mut |_| {}) {
+    match s.ejecutar(id, modo, &ids, personales, &mut |_| {}) {
         Ok(o) => resultado(&[o], json, |e| e == fin),
         Err(r) => rechazado(&r),
     }

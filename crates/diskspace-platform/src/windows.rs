@@ -344,6 +344,69 @@ pub(crate) fn espacio(ruta: &Path) -> io::Result<Espacio> {
     })
 }
 
+/// Cuánto cabe aún en la papelera del disco de `ruta`, según el tope que tiene
+/// puesto esta persona. `None` si Windows no lo dice.
+#[must_use]
+pub fn hueco_papelera(ruta: &Path) -> Option<u64> {
+    use std::path::{Component, Prefix};
+    use windows_sys::Win32::System::Registry as reg;
+    use windows_sys::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW};
+    let letra = match ruta.components().next()? {
+        Component::Prefix(p) => match p.kind() {
+            Prefix::Disk(l) | Prefix::VerbatimDisk(l) => char::from(l),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let raiz = ancha(Path::new(&format!("{letra}:\\")));
+    let mut nombre = [0u16; 64];
+    // SAFETY: `raiz` termina en nulo y el tamaño indicado es el del búfer.
+    let bien = unsafe {
+        w::GetVolumeNameForVolumeMountPointW(
+            raiz.as_ptr(),
+            nombre.as_mut_ptr(),
+            nombre.len() as u32,
+        )
+    };
+    if bien == 0 {
+        return None;
+    }
+    let nombre = String::from_utf16_lossy(&nombre);
+    let guid = &nombre[nombre.find('{')?..=nombre.find('}')?];
+    let clave = ancha(Path::new(&format!(
+        r"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\{guid}"
+    )));
+    let leer = |valor: &str| {
+        let valor = ancha(Path::new(valor));
+        let (mut n, mut largo) = (0u32, 4u32);
+        // SAFETY: las cadenas terminan en nulo y `n` tiene los 4 bytes que se anuncian.
+        let r = unsafe {
+            reg::RegGetValueW(
+                reg::HKEY_CURRENT_USER,
+                clave.as_ptr(),
+                valor.as_ptr(),
+                reg::RRF_RT_REG_DWORD,
+                std::ptr::null_mut(),
+                (&raw mut n).cast(),
+                &raw mut largo,
+            )
+        };
+        (r == 0).then_some(n)
+    };
+    if leer("NukeOnDelete") == Some(1) {
+        return Some(0);
+    }
+    let tope = u64::from(leer("MaxCapacity")?) << 20;
+    let mut dentro = SHQUERYRBINFO {
+        cbSize: size_of::<SHQUERYRBINFO>() as u32,
+        ..SHQUERYRBINFO::default()
+    };
+    // SAFETY: `raiz` termina en nulo y la estructura lleva su propio tamaño.
+    let r = unsafe { SHQueryRecycleBinW(raiz.as_ptr(), &raw mut dentro) };
+    let usado = if r == 0 { dentro.i64Size } else { 0 };
+    Some(tope.saturating_sub(u64::try_from(usado).unwrap_or(0)))
+}
+
 pub(crate) fn volumen(ruta: &Path) -> io::Result<Volumen> {
     let r = ancha(ruta);
     let mut punto = [0u16; 1024];

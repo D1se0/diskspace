@@ -178,3 +178,11 @@ Para repetirlo: `scripts/probar-windows.sh`, `scripts/recorridos-windows.sh` y `
 | Linux | 88 recorridos de la interfaz con datos de ejemplo | 87 u 88 según la carga: la fluidez queda cerca del límite de 100 ms (de 50 a 100 en cinco medidas) |
 | Ubuntu 24.04 limpio y Windows 11 | Instalar y desinstalar | bien |
 | Ubuntu 22.04 (`.deb` y AppImage) y Fedora 43 (`.rpm`), limpios | Actualizar de 0.1.0 a 0.1.1 con clave de prueba | se instala y se reinicia sola, conserva los datos y rechaza el paquete manipulado |
+
+## 0.1.1: borrar para siempre lo propio (26-12-2026)
+
+| Dónde | Qué | Resultado |
+|---|---|---|
+| Linux y Windows 11 | Recorridos de la app empaquetada, con dos archivos propios borrados tras desbloquearlo | 10 de 11 en cada uno: desaparecen esos dos y nada más. **Falla el arranque:** 2,2 s en Linux y 3,0 en Windows; el límite es 2 |
+| Windows 11 | Terminal: tres elementos propios, sin y con `--incluir-personal` | sin él no toca nada; con él los borra |
+| Windows 11 | Plan simulado mayor que el tope de la papelera del disco | aparta lo que no cabe antes de empezar |

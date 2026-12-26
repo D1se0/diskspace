@@ -985,7 +985,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-classify"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diskspace-core",
  "diskspace-pruebas",
@@ -998,7 +998,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-clean"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "diskspace-classify",
@@ -1020,7 +1020,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "ctrlc",
@@ -1034,7 +1034,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proptest",
  "serde",
@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diskspace-core",
  "diskspace-platform",
@@ -1057,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-dupes"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "diskspace-platform",
@@ -1068,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-evidence"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diskspace-classify",
  "diskspace-core",
@@ -1080,7 +1080,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-platform"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diskspace-pruebas",
  "libc",
@@ -1091,7 +1091,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-pruebas"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rayon",
  "tempfile",
@@ -1099,7 +1099,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-scan"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diskspace-platform",
  "diskspace-pruebas",
@@ -1110,7 +1110,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-sesion"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "criterion",
  "diskspace-classify",
@@ -1130,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "diskspace-store"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diskspace-core",
  "diskspace-platform",
