@@ -39,6 +39,7 @@
       {#if e.motivo && !e.herramienta}<p>{l.motivos[e.motivo]}{#if e.detalle}{' '}<bdi class="ruta">{mostrable(e.detalle)}</bdi>{/if}</p>
       {:else if !e.motivo}<p class="efecto">{app.nombre(e.siSeBorra)} {app.nombre(e.recuperar)}</p>{/if}
       {#if e.herramienta}<p>{l.oficial} <code>{e.herramienta}</code></p>{/if}
+      {#each e.motivo && e.motivo !== 'sin-papelera' ? [] : e.evidencias.filter((x) => x.estado === 'en-contra' && x.tipo in t.desbloqueo.riesgos && x.tipo !== 'abierto') as x (x.tipo)}<p class="ojo">{t.desbloqueo.aceptado} {t.desbloqueo.riesgos[x.tipo]}{#if x.detalle}{' '}<bdi>{mostrable(app.nombre(x.detalle))}</bdi>{/if}</p>{/each}
       {#if e.nube}<p class="ojo">{l.nube}</p>{/if}
     </div>
     <p class="peso voz">{e.enDisco || !e.motivo ? cifra(e) : ''}</p>

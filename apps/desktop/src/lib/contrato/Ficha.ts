@@ -43,4 +43,8 @@ fuente: string | null,
 /**
  * Orden oficial que lo limpia, solo para mostrar.
  */
-herramienta: string | null, };
+herramienta: string | null, 
+/**
+ * La persona ha quitado el bloqueo por uso o dependencias.
+ */
+liberada: boolean, };

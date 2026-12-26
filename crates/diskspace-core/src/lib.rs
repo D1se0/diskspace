@@ -15,7 +15,7 @@ mod veredicto;
 pub use actualizacion::{
     AvanceDescarga, FalloActualizacion, MotivoActualizacion, Novedad, Version,
 };
-pub use capa::{Capa, Categoria, Disco, Ficha, OrigenFecha, Textos, Zona};
+pub use capa::{Capa, Categoria, Disco, Ficha, Liberacion, OrigenFecha, Programa, Textos, Zona};
 pub use evidencia::{EstadoEvidencia, Evidencia, TipoEvidencia};
 pub use limpieza::{
     AvanceOperacion, ElementoHistorial, ElementoPlan, EstadoElemento, EstadoRegistro, ModoLimpieza,

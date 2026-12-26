@@ -5,6 +5,10 @@ Este proyecto sigue [SemVer](https://semver.org/lang/es/). La sección de cada v
 ## 0.1.1
 
 - Puedes borrar para siempre varios archivos tuyos a la vez: al revisar, lee los riesgos y desbloquéalo. Vale solo para esa operación. En la terminal: `--incluir-personal`.
+- Lo que está en uso se puede desbloquear desde su ficha, tras leer qué puede dejar de funcionar. Si un programa lo tiene abierto, dice cuál; en Windows puede pedirle que se cierre.
+- Un acceso directo que apunta a algo que ya no existe no bloquea nada, y lo que está en uso no bloquea a las carpetas vecinas.
+- Al añadir algo a la bandeja desde su ficha, el botón para seguir aparece ahí mismo.
+- En Windows, analizar un disco grande ya no se queda minutos comprobando con el mapa sin responder: de 217 a entre 34 y 65 segundos en el disco de prueba.
 - En Windows, avisa antes de empezar si algo no cabe en la papelera de su disco.
 - En Windows, una carpeta con un enlace que la nombra en formato corto ya no puede salir como «Listo».
 

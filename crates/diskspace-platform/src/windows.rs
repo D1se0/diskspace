@@ -344,6 +344,31 @@ pub(crate) fn espacio(ruta: &Path) -> io::Result<Espacio> {
     })
 }
 
+/// Windows frena los programas que no están en primer plano. Con `true` se pide
+/// velocidad normal para este; con `false`, vuelve a decidir el sistema.
+pub(crate) fn sin_freno(si: bool) {
+    use windows_sys::Win32::System::Threading as th;
+    let estado = th::PROCESS_POWER_THROTTLING_STATE {
+        Version: th::PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: if si {
+            th::PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+        } else {
+            0
+        },
+        StateMask: 0,
+    };
+    // SAFETY: es el propio proceso, y el tamaño indicado es el de la estructura. Si
+    // Windows no lo admite, falla sin efecto.
+    unsafe {
+        th::SetProcessInformation(
+            th::GetCurrentProcess(),
+            th::ProcessPowerThrottling,
+            (&raw const estado).cast(),
+            size_of_val(&estado) as u32,
+        );
+    }
+}
+
 /// Cuánto cabe aún en la papelera del disco de `ruta`, según el tope que tiene
 /// puesto esta persona. `None` si Windows no lo dice.
 #[must_use]

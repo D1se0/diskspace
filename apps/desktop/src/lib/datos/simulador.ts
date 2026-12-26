@@ -6,6 +6,7 @@ import type { ElementoPlan } from '../contrato/ElementoPlan'
 import type { EstadoRegistro } from '../contrato/EstadoRegistro'
 import type { Evidencia } from '../contrato/Evidencia'
 import type { Ficha } from '../contrato/Ficha'
+import type { Liberacion } from '../contrato/Liberacion'
 import type { ModoLimpieza } from '../contrato/ModoLimpieza'
 import type { MotivoLimpieza } from '../contrato/MotivoLimpieza'
 import type { Operacion } from '../contrato/Operacion'
@@ -51,7 +52,7 @@ function inverso(a: number, n: number): number {
 }
 
 /** Fallos que se pueden provocar. */
-export const PERCANCES = ['pegas', 'no-cabe', 'parcial', 'lenta', 'ocupado', 'lleno', 'cierre', 'sin-registro', 'viejo', 'desconexion', 'primera-vez', 'copias-lentas', 'ampliable', 'actualizacion', 'al-dia', 'sin-red', 'firma'] as const
+export const PERCANCES = ['pegas', 'abierto', 'no-cabe', 'parcial', 'lenta', 'ocupado', 'lleno', 'cierre', 'sin-registro', 'viejo', 'desconexion', 'primera-vez', 'copias-lentas', 'ampliable', 'actualizacion', 'al-dia', 'sin-red', 'firma'] as const
 export type Percance = (typeof PERCANCES)[number]
 
 /** Un archivo con el mismo contenido que su vecino por tamaño. */
@@ -77,6 +78,8 @@ export class SimuladorDisco {
   protected gemelos = new Map<number, Gemelo>()
   /** Capas que no se sugieren, con el momento en que se pidió. */
   protected callados = new Map<number, number>()
+  /** Capas en las que se ha quitado el bloqueo. */
+  protected liberados = new Set<number>()
   private bases: number[] = []
   protected def
 
@@ -144,7 +147,12 @@ export class SimuladorDisco {
     }
   }
 
-  protected juicio(v: Veredicto): Veredicto {
+  private libre(id: number | null): boolean {
+    return id !== null && (this.liberados.has(id) || this.libre(this.nodos.get(id)?.capa.padre ?? null))
+  }
+
+  protected juicio(v: Veredicto, id: number | null = null): Veredicto {
+    if (v === 'en-uso' && this.libre(id)) return 'decide-tu'
     return this.aMedias && v === 'listo' ? 'regenerable' : v
   }
 
@@ -172,7 +180,7 @@ export class SimuladorDisco {
     const orden = (r * coprimo(N, 0.618)) % N
     const nombre = g?.nombre ?? n.semilla!.patron.replace('#', String(((r * coprimo(N, 0.382)) % N) + 1).padStart(String(N).length, '0'))
     const edad = (AHORA - n.capa.fecha) * (0.5 + (1.5 * orden) / N)
-    return { ...n.capa, veredicto: this.juicio(n.capa.veredicto), id: n.baseArchivos + r, padre: n.capa.id, nombre: { es: nombre, en: nombre }, enDisco: bytes,
+    return { ...n.capa, veredicto: this.juicio(n.capa.veredicto, n.capa.id), id: n.baseArchivos + r, padre: n.capa.id, nombre: { es: nombre, en: nombre }, enDisco: bytes,
       logico: Math.max(0, bytes - 1900), recuperable: bytes, elementos: 1, fecha: Math.round(AHORA - edad), sinComprobar: false, hijos: 0, ignorada: this.callada(n.capa.id) || this.callados.has(n.baseArchivos + r) }
   }
 
@@ -213,7 +221,7 @@ export class SimuladorDisco {
       const d = this.duenoDe(id)
       return this.archivo(d, id - d.baseArchivos)
     }
-    const c = { ...n.capa, veredicto: this.juicio(n.capa.veredicto), ignorada: this.callada(id) }
+    const c = { ...n.capa, veredicto: this.juicio(n.capa.veredicto, id), ignorada: this.callada(id) }
     if (n.hijos.length) {
       const vivos = n.hijos.filter((h) => !this.retirado(h)).map((h) => this.vigente(h))
       const suma = (k: 'enDisco' | 'logico' | 'recuperable' | 'elementos') => vivos.reduce((t, h) => t + h[k], 0)
@@ -301,7 +309,7 @@ export class SimuladorDisco {
   async hijos(id: number, q: Consulta): Promise<Pagina> {
     const n = this.nodos.get(id)
     if (n?.archivos) {
-      if (q.veredicto && q.veredicto !== this.juicio(n.capa.veredicto)) return { total: 0, capas: [] }
+      if (q.veredicto && q.veredicto !== this.juicio(n.capa.veredicto, id)) return { total: 0, capas: [] }
       const huecos = this.quitadosDe(n).map((r) => this.puesto(n, q.orden, q.desc, r)).sort((a, b) => a - b)
       const total = n.archivos - huecos.length
       const capas: Capa[] = []
@@ -326,7 +334,15 @@ export class SimuladorDisco {
     const s = d.semilla!
     const f = FICHAS[s.clase]
     const ruta = this.rutaDe(id)
-    return { ruta, queEs: f.que, propietario: f.de, siSeBorra: f.si, recuperar: f.rec, veredicto: this.juicio(s.veredicto), fuente: null, herramienta: null, evidencias: evidencias(this.juicio(s.veredicto), !!s.dudosa) }
+    return { ruta, queEs: f.que, propietario: f.de, siSeBorra: f.si, recuperar: f.rec, veredicto: this.juicio(s.veredicto, d.capa.id), fuente: null, herramienta: null, evidencias: evidencias(this.juicio(s.veredicto), !!s.dudosa), liberada: this.libre(d.capa.id) }
+  }
+
+  async liberar(id: number, cerrar: number[]): Promise<Liberacion> {
+    await new Promise((r) => setTimeout(r, 120))
+    if (this.vigente(id).veredicto === 'protegido') throw { motivo: 'protegido', detalle: null } satisfies Rechazo
+    if (this.percance === 'abierto' && !cerrar.includes(4312)) return { liberada: false, abiertos: [{ id: 4312, nombre: 'Reproductor', cerrable: true }, { id: 77, nombre: 'Copias automáticas', cerrable: false }] }
+    this.liberados.add(id)
+    return { liberada: true, abiertos: [] }
   }
 
   async propuesta(): Promise<Capa[]> {
@@ -469,10 +485,11 @@ function evidencias(v: Veredicto, dudosa: boolean): Evidencia[] {
   if (v === 'protegido') return [{ tipo: 'proteccion', estado: 'en-contra', detalle: null }]
   const lista: Omit<Evidencia, 'detalle'>[] = [
     { tipo: 'proteccion', estado: 'a-favor' },
-    { tipo: 'abierto', estado: v === 'en-uso' ? 'en-contra' : 'a-favor' },
-    { tipo: 'referencia', estado: dudosa ? 'no-comprobable' : 'a-favor' },
+    { tipo: 'abierto', estado: 'a-favor' },
+    { tipo: 'referencia', estado: v === 'en-uso' ? 'en-contra' : dudosa ? 'no-comprobable' : 'a-favor' },
   ]
   if (v === 'decide-tu') lista.push({ tipo: 'copia-unica', estado: 'en-contra' })
   if (v === 'listo' || v === 'regenerable') lista.push({ tipo: 'regenerable', estado: 'a-favor' })
-  return lista.map((e) => ({ ...e, detalle: null }))
+  const donde = '~/.local/share/applications/ejemplo.desktop'
+  return lista.map((e) => ({ ...e, detalle: v === 'en-uso' && e.tipo === 'referencia' ? { es: `Lo menciona ${donde}.`, en: `Mentioned by ${donde}.` } : null }))
 }

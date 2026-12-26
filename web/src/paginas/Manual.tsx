@@ -171,22 +171,22 @@ const CAPITULOS = [
   </>),
   T('veredictos', 'Los veredictos', 'cobre', 'en-uso', 3, <>
     <p>Hay cinco, de menor a mayor cautela. Si dos comprobaciones no coinciden, gana la más prudente.</p>
-    <ul className="colores una">{VEREDICTOS.map((v, i) => <li key={v}><Muestra textura={v} mineral={(['azufre', 'malaquita', 'amatista', 'azurita', 'basalto'] as const)[i]!} w={74} h={56} /><span><b>{NOMBRE_VEREDICTO[v]}</b><br />{['Una regla comprobada lo reconoce y no he encontrado nada que lo necesite.', 'Se puede recuperar, pero cuesta tiempo o descarga.', 'Es contenido tuyo o único, o no lo reconozco. Solo tú sabes si lo necesitas.', 'Algo lo necesita ahora mismo. No conviene tocarlo.', 'Diskspace no lo borra nunca.'][i]}</span></li>)}</ul>
+    <ul className="colores una">{VEREDICTOS.map((v, i) => <li key={v}><Muestra textura={v} mineral={(['azufre', 'malaquita', 'amatista', 'azurita', 'basalto'] as const)[i]!} w={74} h={56} /><span><b>{NOMBRE_VEREDICTO[v]}</b><br />{['Una regla comprobada lo reconoce y no he encontrado nada que lo necesite.', 'Se puede recuperar, pero cuesta tiempo o descarga.', 'Es contenido tuyo o único, o no lo reconozco. Tú decides.', 'Algo lo usa o depende de ello. Puedes quitar el bloqueo desde su ficha.', 'Diskspace no lo borra nunca.'][i]}</span></li>)}</ul>
     <h3>Las nueve comprobaciones</h3>
     <Tabla nombre="Comprobaciones" cab={['Comprobación', 'A favor', 'En contra', 'No comprobable']} filas={PRUEBAS.map((p) => [p.nombre, p.favor, p.contra, p.duda])} />
     <p style={{ marginTop: 20 }}>Ninguna puede mejorar un veredicto. Lo que no se puede comprobar cuenta en contra, y sin una regla que lo reconozca nada sale como «Listo».</p>
   </>),
   T('retirar', 'Retirar y deshacer', 'azufre', 'listo', 4, <>
     <ol className="pasos">
-      <li><b>Bandeja.</b> Añade capas con Espacio o desde su ficha. Lo que está en uso o protegido no se puede añadir.</li>
+      <li><b>Bandeja.</b> Añade capas con Espacio o desde su ficha. Si algo está en uso, su ficha explica por qué y ofrece quitar el bloqueo. Lo protegido no se puede añadir.</li>
       <li><b>Revisión.</b> Ves cada elemento, cuánto ocupa y qué se queda fuera y por qué. Aún no se ha tocado nada.</li>
       <li><b>Mover a la papelera.</b> Antes de mover cada elemento se repiten las comprobaciones. Si algo ha cambiado, se omite y se dice.</li>
       <li><b>Deshacer.</b> Todo vuelve a su sitio. Si hay otra cosa allí, no la sobrescribe: ofrece restaurar con otro nombre.</li>
       <li><b>Vaciar lo movido.</b> Borra solo lo que movió Diskspace. Aquí es cuando el espacio vuelve.</li>
     </ol>
     <h3>Borrar para siempre</h3>
-    <p>Es otra acción, con su propia confirmación: hay que mantener pulsado el botón un segundo y medio, o pulsar Intro dos veces. Lo que es contenido tuyo solo se puede borrar para siempre de uno en uno.</p>
-    <p>En discos sin papelera, como FAT y exFAT en Windows, es la única opción, y Diskspace lo avisa.</p>
+    <p>Es otra acción, con su propia confirmación: hay que mantener pulsado el botón un segundo y medio, o pulsar Intro dos veces. Si hay contenido tuyo, antes hay que leer los riesgos y desbloquearlo. Vale solo para esa operación.</p>
+    <p>En discos sin papelera, como FAT y exFAT en Windows, o si algo no cabe en ella, es la única opción, y Diskspace lo avisa.</p>
     <h3>Limpieza oficial</h3>
     <p>Algunas cosas se limpian mejor con el programa que las creó, como <code>apt-get clean</code> o <code>brew cleanup</code>. Diskspace enseña la orden y no la ejecuta.</p>
     <h3>Por qué algo no se movió</h3>

@@ -30,6 +30,7 @@ function mk($r,$n,$dias){ $f="V:\Users\ana\$r"; $d=Split-Path $f; if(!(Test-Path
  $s=[IO.File]::Create($f); $s.SetLength($n); $s.Close(); [IO.File]::SetLastWriteTime($f,(Get-Date).AddDays(-$dias)) }
 foreach($p in 'tienda','blog','api'){ mk "p\$p\package.json" 1KB 60; mk "p\$p\package-lock.json" 90KB 60; mk "p\$p\src\index.js" 40KB 60
  1..60 | % { mk "p\$p\node_modules\m$_\index.js" 3MB 90 } }
+mk 'p\reciente\package.json' 1KB 0; mk 'p\reciente\package-lock.json' 9KB 0; mk 'p\reciente\node_modules\zreciente\index.js' 6MB 0
 foreach($p in 'motor','visor'){ mk "p\$p\Cargo.toml" 1KB 150; mk "p\$p\Cargo.lock" 9KB 150; mk "p\$p\src\main.rs" 60KB 150; mk "p\$p\target\debug\lib$p.rlib" 420MB 150 }
 mk 'AppData\Local\npm-cache\_cacache\content\a' 380MB 120; mk 'AppData\Local\pip\Cache\http\b' 210MB 210
 mk '.ollama\models\blobs\sha256-1' 900MB 270; mk 'Downloads\debian.iso' 640MB 420; mk 'Documents\tesis.pdf' 60MB 730

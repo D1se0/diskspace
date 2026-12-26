@@ -199,7 +199,7 @@
             <p class="detalle">{t.vacioDetalle}</p>
           {:else}
             {#if listos > 0}<h1 class="voz" tabindex="-1" aria-describedby={contado}>{t.titularA}{maximo ? t.hasta('') : ''}<span class="cifra">{tamano(listos, app.idioma)}</span>{t.titularB}</h1>
-            {:else}<h1 class="voz" tabindex="-1" aria-describedby={contado}>{t.titularNada}</h1>{/if}
+            {:else}<h1 class="voz" tabindex="-1" aria-describedby={contado}>{t.titularNada}</h1><p class="detalle">{t.toca}</p>{/if}
             {#if pocoLibre && app.disco}<p class="detalle">{t.lectura.pocoLibre(tamano(app.disco.libre, app.idioma))}</p>{/if}
           {/if}
           {#if app.desenlace && !abierto && !app.leyendo}<Desenlace />{/if}

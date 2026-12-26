@@ -4,16 +4,19 @@ use crate::{Resultado, Sesion, cerrojo, comprobador, segundos};
 use diskspace_classify::{CATALOGO, Modelo};
 use diskspace_clean::{Candidato, Fallo, Formato, Taller};
 use diskspace_core::{
-    AvanceOperacion, EstadoRegistro, Ficha, ModoLimpieza, MotivoLimpieza as M, Operacion, Plan,
-    Rechazo, ruta_visible,
+    AvanceOperacion, EstadoRegistro, Ficha, Liberacion, ModoLimpieza, MotivoLimpieza as M,
+    Operacion, Plan, Programa, Rechazo, Veredicto, nombre_visible, ruta_visible,
 };
 use diskspace_evidence::Sistema;
-use diskspace_platform::equipo;
+use diskspace_platform::{Procesos, Quien, equipo, pedir_cierre};
 use diskspace_scan::{Control, Opciones, marca};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
+
+/// Lo que se espera a que un programa se cierre: puede estar guardando.
+const ESPERA_CIERRE: Duration = Duration::from_secs(8);
 
 /// Más elementos no se pueden revisar de verdad.
 pub const MAXIMO: usize = 2000;
@@ -116,6 +119,97 @@ impl Sesion {
             return Err(rechazo("no hay nada elegido"));
         }
         self.con_taller(|t| t.planificar(candidatos))
+    }
+
+    /// Quita el bloqueo por uso o dependencias de una capa, hasta el próximo análisis.
+    /// A los programas de `cerrar` les pide antes que se cierren y les da unos
+    /// segundos. Mientras alguno la tenga abierta, no se desbloquea.
+    ///
+    /// # Errors
+    /// Si la capa no existe o no se puede desbloquear.
+    pub fn liberar(&self, id: u32, cerrar: &[u32]) -> R<Liberacion> {
+        let mut abiertos = self.quienes(id)?;
+        let pedir: Vec<Quien> = abiertos
+            .iter()
+            .filter(|q| q.cerrable && cerrar.contains(&q.pid))
+            .cloned()
+            .collect();
+        if !pedir.is_empty() {
+            pedir_cierre(&pedir);
+            let fin = Instant::now() + ESPERA_CIERRE;
+            while !abiertos.is_empty() && Instant::now() < fin {
+                std::thread::sleep(Duration::from_millis(300));
+                abiertos = self.quienes(id)?;
+            }
+        }
+        if !abiertos.is_empty() {
+            return Ok(Liberacion {
+                liberada: false,
+                abiertos: abiertos
+                    .into_iter()
+                    .map(|q| Programa {
+                        id: q.pid,
+                        nombre: nombre_visible(q.nombre.as_ref()),
+                        cerrable: q.cerrable,
+                    })
+                    .collect(),
+            });
+        }
+        let mut g = cerrojo(&self.resultado);
+        let r = g
+            .as_mut()
+            .ok_or_else(|| rechazo("no hay ningún análisis"))?;
+        r.sistema = Some(Sistema::tomar(&r.analisis.arbol));
+        r.mirado = Instant::now();
+        for i in r.modelo.nodos(id) {
+            let p = r.analisis.arbol.ruta(i);
+            if !r.liberados.contains(&p) {
+                r.liberados.push(p);
+            }
+        }
+        self.rehacer(r);
+        // Un grupo cambia de número al cambiar de veredicto: basta con sus partes.
+        let liberada = r
+            .modelo
+            .capa(&r.analisis.arbol, &self.contexto, id)
+            .is_none_or(|c| c.veredicto < Veredicto::EnUso);
+        Ok(Liberacion {
+            liberada,
+            abiertos: Vec::new(),
+        })
+    }
+
+    /// Quién tiene abierta ahora mismo una capa que está en uso.
+    fn quienes(&self, id: u32) -> R<Vec<Quien>> {
+        let g = cerrojo(&self.resultado);
+        let r = g
+            .as_ref()
+            .ok_or_else(|| rechazo("no hay ningún análisis"))?;
+        let a = &r.analisis.arbol;
+        let nodos = r.modelo.nodos(id);
+        // Si el análisis quedó a medias no se comprobó nada: no hay qué desbloquear.
+        let (false, Some(_)) = (nodos.is_empty(), &r.sistema) else {
+            return Err(rechazo("eso no se puede desbloquear"));
+        };
+        if r.modelo
+            .capa(a, &self.contexto, id)
+            .is_none_or(|c| c.veredicto == Veredicto::Protegido)
+        {
+            return Err(Rechazo {
+                motivo: M::Protegido,
+                detalle: None,
+            });
+        }
+        let procesos = Procesos::tomar();
+        let mut v: Vec<Quien> = Vec::new();
+        for i in nodos {
+            for q in diskspace_evidence::quienes(&procesos, a, i) {
+                if !v.contains(&q) {
+                    v.push(q);
+                }
+            }
+        }
+        Ok(v)
     }
 
     pub(crate) fn candidato(&self, r: &Resultado, id: u32) -> Option<Candidato> {
@@ -300,14 +394,25 @@ impl Sesion {
             *sistema = Some(Sistema::tomar(&analisis.arbol));
             r.mirado = Instant::now();
         }
+        self.rehacer(r);
+    }
+
+    /// Vuelve a clasificar lo ya leído.
+    fn rehacer(&self, r: &mut Resultado) {
         r.ahora = segundos();
-        r.modelo = Modelo::nuevo(
+        let liberados: Vec<_> = r
+            .liberados
+            .iter()
+            .filter_map(|p| r.analisis.arbol.buscar(p))
+            .collect();
+        r.modelo = Modelo::con_liberados(
             &r.analisis.arbol,
             &self.contexto,
             &CATALOGO,
             comprobador(r.sistema.as_ref()),
             r.ahora,
             r.analisis.es_maximo(),
+            &liberados,
         );
         let n = self.nodos_ignorados(&r.analisis.arbol);
         r.modelo.ignorar(&r.analisis.arbol, &n);

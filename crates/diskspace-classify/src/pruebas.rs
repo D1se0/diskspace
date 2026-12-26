@@ -573,3 +573,100 @@ proptest! {
         prop_assert_eq!(otra.resumen(50), m.resumen(50));
     }
 }
+
+/// Algo de fuera depende de `usada`, y un programa puede tener abierta la carpeta.
+#[cfg(target_os = "linux")]
+struct Mencion {
+    usada: std::path::PathBuf,
+    hereda: bool,
+    abierta: bool,
+}
+#[cfg(target_os = "linux")]
+impl Comprobador for Mencion {
+    fn comprobar(&self, u: &Consultado<'_>) -> Vec<Evidencia> {
+        let toca = self.usada.starts_with(&u.ruta) || u.ruta.starts_with(&self.usada);
+        let en_contra = |t| Evidencia::nueva(t, E::EnContra);
+        let mut v = Vec::new();
+        if toca {
+            v.push(en_contra(T::Referencia));
+        }
+        if toca && self.abierta {
+            v.push(en_contra(T::Abierto));
+        }
+        v
+    }
+    fn localizar(&self, _: &Consultado<'_>) -> Option<Vec<Senal>> {
+        Some(vec![Senal {
+            ruta: self.usada.clone(),
+            hereda: self.hereda,
+        }])
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn una_mencion_bloquea_su_camino_y_se_puede_quitar() {
+    use Veredicto::{DecideTu, EnUso};
+    let c = Caja::nueva().unwrap();
+    for r in ["usada/dentro/x.dat", "usada/y.dat", "libre/z.dat"] {
+        c.archivo(format!("ana/cosas/{r}"), 9000).unwrap();
+    }
+    let (a, ctx, _) = montar(&c, "ana");
+    let a = &a.arbol;
+    let cosas = a.raiz().join("ana/cosas");
+    // Veredictos de cosas, usada, usada/dentro y libre, y si la ficha dice que está liberada.
+    let ver = |hereda, abierta, liberados: &[&str]| {
+        let comp = Mencion {
+            usada: cosas.join("usada"),
+            hereda,
+            abierta,
+        };
+        let l: Vec<_> = liberados
+            .iter()
+            .map(|r| a.buscar(&cosas.join(r)).unwrap())
+            .collect();
+        let mut m = Modelo::con_liberados(a, &ctx, &CATALOGO, &comp, AHORA, false, &l);
+        let mut hijo = |de: u32, n: &str| {
+            let v = m.hijos(a, &ctx, de, &todo()).capas;
+            v.into_iter()
+                .find(|c| c.nombre.es == n)
+                .unwrap_or_else(|| panic!("falta «{n}»"))
+        };
+        let raiz = hijo(0, "cosas");
+        let usada = hijo(raiz.id, "usada");
+        let dentro = hijo(usada.id, "dentro");
+        let libre = hijo(raiz.id, "libre");
+        let ficha = |id| m.ficha(a, &ctx, &CATALOGO, &comp, id).unwrap();
+        let f = ficha(libre.id);
+        assert_eq!(
+            f.veredicto, libre.veredicto,
+            "hereda {hereda}, abierta {abierta}, {liberados:?}: {:#?}",
+            f.evidencias
+        );
+        assert!(f.evidencias.iter().all(|e| e.tipo != T::Referencia));
+        let f = ficha(usada.id);
+        assert_eq!(f.veredicto, usada.veredicto);
+        (
+            [&raiz, &usada, &dentro, &libre].map(|c| c.veredicto),
+            f.liberada,
+        )
+    };
+    // Bloquea lo mencionado y las carpetas que lo contienen, no lo que está al lado.
+    assert_eq!(
+        ver(true, false, &[]),
+        ([EnUso, EnUso, EnUso, DecideTu], false)
+    );
+    // Un acceso directo a una carpeta no alcanza a lo que hay dentro.
+    assert_eq!(
+        ver(false, false, &[]),
+        ([EnUso, EnUso, DecideTu, DecideTu], false)
+    );
+    // Quitarlo en una parte no lo quita en la carpeta que la contiene.
+    assert_eq!(
+        ver(true, false, &["usada"]),
+        ([EnUso, DecideTu, DecideTu, DecideTu], true)
+    );
+    assert_eq!(ver(true, false, &[""]), ([DecideTu; 4], true));
+    // Lo que un programa tiene abierto sigue bloqueado aunque se haya pedido.
+    assert_eq!(ver(true, true, &["usada"]).0[1], EnUso);
+}

@@ -12,6 +12,7 @@ import type { Operacion } from './contrato/Operacion'
 import type { Parcial } from './contrato/Parcial'
 import type { Plan } from './contrato/Plan'
 import type { Rechazo } from './contrato/Rechazo'
+import type { Programa } from './contrato/Programa'
 import type { Resumen } from './contrato/Resumen'
 import type { Ubicacion } from './contrato/Ubicacion'
 import type { Veredicto } from './contrato/Veredicto'
@@ -429,6 +430,27 @@ class Estado {
     this.copias = await this.fuente.copias()
     const hay = new Set(this.copias?.grupos.flatMap((g) => g.copias.map((c) => c.capa.id)))
     this.marcadas = new Set([...this.marcadas].filter((id) => hay.has(id)))
+  }
+
+  /** Quita el bloqueo de una capa. Devuelve los programas que aún la tienen abierta. */
+  async liberar(c: Capa, cerrar: number[]): Promise<Programa[] | null> {
+    if (this.ocupada) return null
+    this.rechazo = null
+    try {
+      const r = await this.fuente.liberar(c.id, cerrar)
+      if (r.abiertos.length) return r.abiertos
+      await this.cargar()
+      if (this.fichaDe?.id === c.id) {
+        // Un grupo desaparece al cambiar de veredicto: sus partes se unen a otro.
+        const sigue = await this.fuente.ficha(c.id)
+        this.fichaDe = sigue ? { ...c, veredicto: sigue.veredicto } : null
+        if (!sigue && this.camino.some((p) => p.id === c.id)) this.camino = []
+      }
+      if (r.liberada) this.aviso = this.t.desbloqueo.quitado(mostrable(this.nombre(c.nombre)))
+    } catch (e) {
+      this.rechazo = rechazoDe(e)
+    }
+    return null
   }
 
   async ignorar(c: Capa): Promise<void> {

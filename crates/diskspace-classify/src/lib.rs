@@ -18,7 +18,7 @@ pub use camino::{Contexto, So};
 pub use clasificacion::{Clasificacion, Unidad};
 pub use consulta::{Peticion, leer_tamano};
 pub use esquema::{Accion, Bloqueos, Catalogo, Regla, cargar};
-pub use modelo::{Comprobador, Consultado, Modelo, SinComprobar};
+pub use modelo::{Comprobador, Consultado, Modelo, Senal, SinComprobar};
 pub use producto::EnProyecto;
 
 use std::sync::LazyLock;

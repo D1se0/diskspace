@@ -1,4 +1,5 @@
-//! Qué procesos tienen abierto algo. Solo consulta; nunca cierra nada.
+//! Qué procesos tienen abierto algo. Consulta, y si la persona lo pide, avisa a un
+//! programa con ventana de que se cierre. Nunca lo fuerza.
 
 use std::path::{Path, PathBuf};
 
@@ -14,6 +15,17 @@ pub enum Uso {
     Abierto(String),
     /// No se ha podido comprobar.
     NoSe,
+}
+
+/// Un programa que tiene abierto algo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Quien {
+    /// Número del proceso; 0 si no hace falta.
+    pub pid: u32,
+    /// Nombre visible.
+    pub nombre: String,
+    /// Tiene ventana propia y no es del sistema: se le puede pedir que se cierre.
+    pub cerrable: bool,
 }
 
 /// Lista de archivos de una carpeta, o `None` si hay más del máximo pedido.
@@ -102,7 +114,28 @@ mod so {
                 },
             }
         }
+
+        /// Todos los que usan esto o algo de dentro.
+        #[must_use]
+        pub fn quienes(&self, ruta: &Path, _: Archivos<'_>) -> Vec<Quien> {
+            let i = self.abiertas.partition_point(|x| x.0.as_path() < ruta);
+            let mut v: Vec<Quien> = self.abiertas[i..]
+                .iter()
+                .take_while(|x| x.0.starts_with(ruta))
+                .map(|x| Quien {
+                    pid: 0,
+                    nombre: x.1.clone(),
+                    cerrable: false,
+                })
+                .collect();
+            v.sort_by(|a, b| a.nombre.cmp(&b.nombre));
+            v.dedup();
+            v
+        }
     }
+
+    /// Aquí una señal cierra sin preguntar si hay algo sin guardar: no se envía.
+    pub fn pedir_cierre(_: &[Quien]) {}
 }
 
 #[cfg(windows)]
@@ -110,7 +143,10 @@ mod so {
 mod so {
     use super::*;
     use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
     use windows_sys::Win32::System::RestartManager as rm;
+    use windows_sys::Win32::UI::WindowsAndMessaging as ui;
+    use windows_sys::core::BOOL;
 
     /// Restart Manager trabaja por archivos: más allá de esto tarda demasiado.
     const MAXIMO: usize = 4000;
@@ -130,14 +166,92 @@ mod so {
         #[must_use]
         pub fn usa(&self, _: &Path, archivos: Archivos<'_>) -> Uso {
             match archivos(MAXIMO) {
-                Some(l) if l.is_empty() => Uso::Libre { sin_mirar: 0 },
                 Some(l) => preguntar(&l),
                 None => Uso::NoSe,
             }
         }
+
+        /// Todos los que usan alguno de estos archivos.
+        #[must_use]
+        pub fn quienes(&self, _: &Path, archivos: Archivos<'_>) -> Vec<Quien> {
+            let Some((infos, _)) = archivos(MAXIMO)
+                .filter(|l| !l.is_empty())
+                .and_then(|l| listar(&l))
+            else {
+                return Vec::new();
+            };
+            let ventanas = ventanas();
+            infos
+                .iter()
+                .map(|i| {
+                    let pid = i.Process.dwProcessId;
+                    let del_sistema = matches!(
+                        i.ApplicationType,
+                        rm::RmService | rm::RmExplorer | rm::RmCritical
+                    );
+                    Quien {
+                        pid,
+                        nombre: nombre(i),
+                        cerrable: !del_sistema && ventanas.iter().any(|v| v.1 == pid),
+                    }
+                })
+                .collect()
+        }
+    }
+
+    /// Ventanas principales a la vista y el proceso de cada una.
+    fn ventanas() -> Vec<(HWND, u32)> {
+        unsafe extern "system" fn apunta(h: HWND, v: LPARAM) -> BOOL {
+            // SAFETY: `v` es el vector de abajo, que vive mientras dura la llamada.
+            let v = unsafe { &mut *(v as *mut Vec<(HWND, u32)>) };
+            let mut pid = 0;
+            // SAFETY: `h` lo acaba de dar el sistema y `pid` es válido.
+            unsafe {
+                if ui::IsWindowVisible(h) != 0 && ui::GetWindow(h, ui::GW_OWNER).is_null() {
+                    ui::GetWindowThreadProcessId(h, &raw mut pid);
+                    v.push((h, pid));
+                }
+            }
+            1
+        }
+        let mut v: Vec<(HWND, u32)> = Vec::new();
+        // SAFETY: la función no guarda el puntero después de volver.
+        unsafe { ui::EnumWindows(Some(apunta), (&raw mut v) as LPARAM) };
+        v
+    }
+
+    /// Lo mismo que pulsar la X de sus ventanas: el programa puede preguntar si se
+    /// guarda, o negarse. Solo a los marcados como `cerrable`.
+    pub fn pedir_cierre(a: &[Quien]) {
+        for (h, pid) in ventanas() {
+            if a.iter().any(|q| q.cerrable && q.pid == pid) {
+                // SAFETY: si la ventana ya no existe, la llamada falla sin más.
+                unsafe { ui::PostMessageW(h, ui::WM_CLOSE, 0, 0) };
+            }
+        }
+    }
+
+    fn nombre(i: &rm::RM_PROCESS_INFO) -> String {
+        let n = i.strAppName.iter().position(|c| *c == 0);
+        String::from_utf16_lossy(&i.strAppName[..n.unwrap_or(i.strAppName.len())])
     }
 
     fn preguntar(archivos: &[PathBuf]) -> Uso {
+        if archivos.is_empty() {
+            return Uso::Libre { sin_mirar: 0 };
+        }
+        match listar(archivos) {
+            None => Uso::NoSe,
+            Some((v, lleno)) => match v.first() {
+                Some(i) => Uso::Abierto(nombre(i)),
+                None if lleno => Uso::Abierto(String::new()),
+                None => Uso::Libre { sin_mirar: 0 },
+            },
+        }
+    }
+
+    /// Los procesos que usan estos archivos, sin contar este, y si hay más.
+    fn listar(archivos: &[PathBuf]) -> Option<(Vec<rm::RM_PROCESS_INFO>, bool)> {
         let anchas: Vec<Vec<u16>> = archivos
             .iter()
             // Restart Manager no entiende el prefijo `\\?\`.
@@ -149,9 +263,9 @@ mod so {
         let mut clave = [0u16; rm::CCH_RM_SESSION_KEY as usize + 1];
         // SAFETY: `clave` tiene el tamaño que exige la documentación.
         if unsafe { rm::RmStartSession(&raw mut sesion, 0, clave.as_mut_ptr()) } != 0 {
-            return Uso::NoSe;
+            return None;
         }
-        let mut infos = vec![rm::RM_PROCESS_INFO::default(); 8];
+        let mut infos = vec![rm::RM_PROCESS_INFO::default(); 64];
         let (mut hacen_falta, mut hay, mut motivo) = (0u32, infos.len() as u32, 0u32);
         // SAFETY: los punteros señalan cadenas terminadas en nulo que viven hasta
         // el final de la función; `hay` indica la capacidad real de `infos`.
@@ -181,24 +295,12 @@ mod so {
         // ERROR_MORE_DATA: hay más procesos que huecos, así que está en uso.
         let lleno = r == windows_sys::Win32::Foundation::ERROR_MORE_DATA;
         if r != 0 && !lleno {
-            return Uso::NoSe;
+            return None;
         }
+        infos.truncate(hay as usize);
         let yo = std::process::id();
-        let otros = infos[..(hay as usize).min(infos.len())]
-            .iter()
-            .find(|i| i.Process.dwProcessId != yo);
-        match otros {
-            Some(i) => {
-                let n = i
-                    .strAppName
-                    .iter()
-                    .position(|c| *c == 0)
-                    .unwrap_or(i.strAppName.len());
-                Uso::Abierto(String::from_utf16_lossy(&i.strAppName[..n]))
-            }
-            None if lleno => Uso::Abierto(String::new()),
-            None => Uso::Libre { sin_mirar: 0 },
-        }
+        infos.retain(|i| i.Process.dwProcessId != yo);
+        Some((infos, lleno))
     }
 }
 
@@ -222,10 +324,19 @@ mod so {
         pub fn usa(&self, _: &Path, _: Archivos<'_>) -> Uso {
             Uso::NoSe
         }
+
+        /// No se puede saber.
+        #[must_use]
+        pub fn quienes(&self, _: &Path, _: Archivos<'_>) -> Vec<Quien> {
+            Vec::new()
+        }
     }
+
+    /// Sin saber quién es, no se le pide nada a nadie.
+    pub fn pedir_cierre(_: &[Quien]) {}
 }
 
-pub use so::Procesos;
+pub use so::{Procesos, pedir_cierre};
 
 #[cfg(all(test, windows))]
 mod tests {
@@ -254,5 +365,26 @@ mod tests {
         assert!(matches!(abierto, Uso::Abierto(_)), "{abierto:?}");
         assert_eq!(ver(), Uso::Libre { sin_mirar: 0 });
         assert_eq!(p.usa(c.ruta(), &|_| None), Uso::NoSe);
+    }
+
+    /// Un programa en marcha cuenta como abierto, y sin ventana no se le pide nada.
+    #[test]
+    fn detecta_un_programa_en_marcha() {
+        let c = Caja::nueva().unwrap();
+        let exe = c.archivo("p/prueba.exe", 1).unwrap();
+        let ping = std::env::var("SystemRoot").unwrap() + r"\System32\ping.exe";
+        std::fs::write(&exe, std::fs::read(ping).unwrap()).unwrap();
+        let mut hijo = std::process::Command::new(&exe)
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let q = Procesos::tomar().quienes(c.ruta(), &|_| Some(vec![exe.clone()]));
+        pedir_cierre(&q);
+        let sigue = hijo.try_wait().unwrap().is_none();
+        hijo.kill().unwrap();
+        hijo.wait().unwrap();
+        assert!(q.iter().any(|x| x.pid == hijo.id() && !x.cerrable), "{q:?}");
+        assert!(sigue, "sin ventana no se cierra");
     }
 }

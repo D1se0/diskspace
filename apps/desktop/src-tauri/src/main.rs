@@ -6,8 +6,9 @@ mod actualizar;
 
 use diskspace_core::{
     AvanceCopias, AvanceOperacion, Busqueda, Capa, Comparacion, Consulta, Copias, Disco,
-    EstadoRegistro, Ficha, FormatoInforme, Foto, Ignorado, ModoLimpieza, MotivoLimpieza, Operacion,
-    Pagina, Parcial, Plan, Proyecto, Rechazo, Resultados, Resumen, Reunion, Ubicacion, ZonaVista,
+    EstadoRegistro, Ficha, FormatoInforme, Foto, Ignorado, Liberacion, ModoLimpieza,
+    MotivoLimpieza, Operacion, Pagina, Parcial, Plan, Proyecto, Rechazo, Resultados, Resumen,
+    Reunion, Ubicacion, ZonaVista,
 };
 use diskspace_sesion::{Formato, Sesion};
 use std::sync::{Arc, Mutex};
@@ -225,6 +226,11 @@ async fn ignorados(s: S<'_>) -> Result<Vec<Ignorado>, Rechazo> {
 }
 
 #[tauri::command]
+async fn liberar(s: S<'_>, id: u32, cerrar: Vec<u32>) -> Result<Liberacion, Rechazo> {
+    aparte(&s, move |s| s.liberar(id, &cerrar)).await
+}
+
+#[tauri::command]
 async fn ignorar(s: S<'_>, id: u32) -> Result<(), Rechazo> {
     aparte(&s, move |s| s.ignorar(id)).await
 }
@@ -316,6 +322,7 @@ fn main() -> tauri::Result<()> {
             comparar,
             olvidar_fotos,
             ignorados,
+            liberar,
             ignorar,
             no_ignorar,
             informe,

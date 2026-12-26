@@ -23,7 +23,7 @@ use macos as so;
 #[cfg(windows)]
 use windows as so;
 
-pub use procesos::{Archivos, Procesos, Uso};
+pub use procesos::{Archivos, Procesos, Quien, Uso, pedir_cierre};
 use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -51,6 +51,28 @@ pub struct Identidad {
     pub volumen: u64,
     /// Inode o FileId.
     pub archivo: u128,
+}
+
+/// Mientras vive, el sistema no frena este programa aunque no esté en primer plano.
+/// Fuera de Windows no hace nada.
+#[derive(Debug)]
+#[must_use]
+pub struct SinFreno(());
+
+impl SinFreno {
+    /// Pide velocidad normal.
+    pub fn pedir() -> Self {
+        #[cfg(windows)]
+        so::sin_freno(true);
+        Self(())
+    }
+}
+
+impl Drop for SinFreno {
+    fn drop(&mut self) {
+        #[cfg(windows)]
+        so::sin_freno(false);
+    }
 }
 
 impl Identidad {

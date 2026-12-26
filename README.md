@@ -138,6 +138,7 @@ También: `scan`, `vaciar`, `historial`, `duplicados`, `proyectos`, `crecido`, `
 - **Revisas antes de mover.** Nada se retira sin que veas la lista completa.
 - **Se vuelve a comprobar justo antes.** Si algo ha cambiado desde que lo revisaste, se omite.
 - **Lo tuyo lo decides tú.** Fotos, vídeos y documentos nunca se proponen solos, pero puedes retirarlos. Para borrarlos para siempre hay que leer los riesgos y desbloquearlo en cada operación.
+- **Un bloqueo tiene salida.** Si algo está en uso, la ficha dice por qué y te deja quitar el bloqueo. Lo protegido no se desbloquea nunca.
 - **La papelera no se confunde con espacio libre.** Mover no libera hasta vaciar, y la app lo dice así.
 - **Aguanta cortes.** Si se va la luz a media operación, al volver sabe qué se movió y qué no.
 - **Una sola pieza toca tus archivos.** El resto del código no puede hacerlo, y una comprobación automática lo vigila.

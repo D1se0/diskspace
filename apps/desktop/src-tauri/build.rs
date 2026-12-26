@@ -29,6 +29,7 @@ const ORDENES: &[&str] = &[
     "comparar",
     "olvidar_fotos",
     "ignorados",
+    "liberar",
     "ignorar",
     "no_ignorar",
     "informe",

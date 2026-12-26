@@ -2,6 +2,7 @@
   import type { Ficha } from '../contrato/Ficha'
   import { app, seleccionable } from '../estado.svelte'
   import { edad, fecha, mostrable, numero, tamano } from '../formato'
+  import Desbloqueo from './Desbloqueo.svelte'
   import Muestra from './Muestra.svelte'
   import { entrar } from './foco'
   import Rechazo from './Rechazo.svelte'
@@ -12,6 +13,7 @@
   let sinAbrir = $state.raw<{ motivo: string; detalle: string | null } | null>(null)
   $effect(() => {
     const id = c.id
+    void c.veredicto
     ficha = null
     sinAbrir = null
     void app.fuente.ficha(id).then((f) => {
@@ -46,7 +48,7 @@
         <dt>{t.queEs}</dt><dd>{app.nombre(ficha.queEs)}</dd>
         <dt>{t.siBorro}</dt><dd>{app.nombre(ficha.siSeBorra)}</dd>
         <dt>{t.recupero}</dt><dd>{app.nombre(ficha.recuperar)}</dd>
-        <dt>{t.gano}</dt><dd>{!libre ? t.ganoNada : c.recuperableEsMaximo ? t.ganoMaximo(gana) : t.ganoTexto(gana)}</dd>
+        <dt>{t.gano}</dt><dd>{!libre && veredicto === 'en-uso' && !ficha.herramienta ? t.ganoSiQuitas(gana) : !libre ? t.ganoNada : c.recuperableEsMaximo ? t.ganoMaximo(gana) : t.ganoTexto(gana)}</dd>
         <dt>{t.deQuien}</dt><dd>{app.nombre(ficha.propietario)}</dd>
       </dl>
       <h3>{t.comprobado}</h3>
@@ -75,9 +77,14 @@
   </div>
   <footer>
     {#if app.rechazo}<Rechazo />{/if}
-    {#if veredicto === 'en-uso' || veredicto === 'protegido'}<p class="tenue">{t.bloqueado[veredicto]}</p>
-    {:else if ficha?.herramienta}<p>{t.limpieza.oficial} <code>{ficha.herramienta}</code></p>
-    {:else if libre}<button class="boton principal" onclick={() => app.alternar(c)}>{dentro ? t.quitar : t.seleccionar}</button>{/if}
+    {#if ficha?.herramienta && veredicto !== 'protegido'}<p>{t.limpieza.oficial} <code>{ficha.herramienta}</code></p>
+    {:else if veredicto === 'en-uso'}{#if ficha}{#key c.id}<Desbloqueo capa={c} {ficha} />{/key}{/if}
+    {:else if veredicto === 'protegido'}<p class="tenue">{t.bloqueado.protegido}</p>
+    {:else if libre}
+      <!-- La ficha tapa la bandeja: el siguiente paso tiene que estar aquí. -->
+      {#if dentro && app.puedeRetirar}<button class="boton principal" disabled={app.ocupada || app.asentando} onclick={() => void app.revisar()}>{app.preparando ? t.limpieza.preparando : t.limpieza.revisarBandeja}</button>{/if}
+      <button class={['boton', { principal: !dentro }]} onclick={() => app.alternar(c)}>{dentro ? t.quitar : t.seleccionar}</button>
+    {/if}
     {#if c.hijos}<button class="boton" onclick={() => void app.abrirDesde(c)}>{t.abrir}</button>{/if}
     {#if c.ignorada}<p class="tenue">{t.ignorada}</p>
     {:else if ficha && c.padre !== null && veredicto !== 'protegido' && veredicto !== 'en-uso'}<button class="enlace" disabled={app.ocupada || !app.puedeRetirar} onclick={() => void app.ignorar(c)}>{t.ignorar}</button>{/if}

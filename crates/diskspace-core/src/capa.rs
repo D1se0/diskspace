@@ -154,4 +154,28 @@ pub struct Ficha {
     pub fuente: Option<String>,
     /// Orden oficial que lo limpia, solo para mostrar.
     pub herramienta: Option<String>,
+    /// La persona ha quitado el bloqueo por uso o dependencias.
+    pub liberada: bool,
+}
+
+/// Un programa que tiene abierto algo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Programa {
+    /// Número del proceso.
+    pub id: u32,
+    /// Nombre visible.
+    pub nombre: String,
+    /// Se le puede pedir que se cierre.
+    pub cerrable: bool,
+}
+
+/// Qué ha pasado al quitar un bloqueo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Liberacion {
+    /// Ya se puede retirar.
+    pub liberada: bool,
+    /// Programas que aún lo tienen abierto.
+    pub abiertos: Vec<Programa>,
 }

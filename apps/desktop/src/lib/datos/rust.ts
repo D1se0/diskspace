@@ -42,6 +42,7 @@ export class FuenteRust implements FuenteDatos {
   comparar: FuenteDatos['comparar'] = (id) => invoke('comparar', { id })
   olvidarFotos: FuenteDatos['olvidarFotos'] = () => invoke('olvidar_fotos')
   ignorados: FuenteDatos['ignorados'] = () => invoke('ignorados')
+  liberar: FuenteDatos['liberar'] = (id, cerrar) => invoke('liberar', { id, cerrar })
   ignorar: FuenteDatos['ignorar'] = (id) => invoke('ignorar', { id })
   noIgnorar: FuenteDatos['noIgnorar'] = (id) => invoke('no_ignorar', { id })
   informe: FuenteDatos['informe'] = (formato, ocultar, ingles) => invoke('informe', { formato, ocultar, ingles })

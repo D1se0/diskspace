@@ -268,6 +268,38 @@ const PRUEBAS = [
     assert.equal(await p.locator('aside').count(), 0)
     await cierra(p)
   }],
+  ['lo que está en uso se desbloquea leyendo el riesgo, y entonces se puede retirar', async () => {
+    const p = await pagina(nav, s.url)
+    await capa(p, 'Datos de aplicaciones').focus(); await p.keyboard.press('i')
+    await p.getByRole('button', { name: 'Quitar el bloqueo…' }).click()
+    await p.getByText('Lo que lo menciona dejará de funcionar').waitFor()
+    await p.getByText('Quitar el bloqueo no borra nada').waitFor()
+    assert.equal(await p.locator('.bandeja').count(), 0)
+    await p.getByRole('button', { name: 'Quitar el bloqueo', exact: true }).click()
+    await p.locator('.ficha').getByRole('button', { name: 'Añadir a la bandeja' }).click()
+    await p.getByRole('button', { name: 'Revisar antes de mover' }).click()
+    await p.getByText('Has quitado su bloqueo').first().waitFor()
+    await p.getByRole('button', { name: 'Mover a la papelera' }).waitFor()
+    await cierra(p)
+  }],
+  ['si un programa lo tiene abierto, dice cuál y le pide que se cierre', async () => {
+    const p = await pagina(nav, s.url, { percance: 'abierto' })
+    await capa(p, 'Datos de aplicaciones').focus(); await p.keyboard.press('i')
+    await p.getByRole('button', { name: 'Quitar el bloqueo…' }).click()
+    await p.getByRole('button', { name: 'Quitar el bloqueo', exact: true }).click()
+    await p.getByText('Reproductor').waitFor(); await p.getByText('(ciérralo tú)').waitFor()
+    await p.getByRole('button', { name: 'Comprobar de nuevo' }).click()
+    await p.getByRole('button', { name: 'Pedirle que se cierre' }).click()
+    await p.locator('.ficha').getByRole('button', { name: 'Añadir a la bandeja' }).waitFor()
+    await cierra(p)
+  }],
+  ['lo protegido no ofrece quitar el bloqueo', async () => {
+    const p = await pagina(nav, s.url)
+    await capa(p, 'Biblioteca de fotos').focus(); await p.keyboard.press('i')
+    await p.getByText('No se puede añadir: está protegido').waitFor()
+    assert.equal(await p.getByRole('button', { name: /Quitar el bloqueo/ }).count(), 0)
+    await cierra(p)
+  }],
   ['padre e hijo no se cuentan dos veces', async () => {
     const p = await pagina(nav, s.url)
     await capa(p, 'Proyectos de vídeo').dblclick(); await espera(p)

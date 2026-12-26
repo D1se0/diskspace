@@ -12,6 +12,7 @@ import type { Ficha } from '../contrato/Ficha'
 import type { FormatoInforme } from '../contrato/FormatoInforme'
 import type { Foto } from '../contrato/Foto'
 import type { Ignorado } from '../contrato/Ignorado'
+import type { Liberacion } from '../contrato/Liberacion'
 import type { ModoLimpieza } from '../contrato/ModoLimpieza'
 import type { Novedad } from '../contrato/Novedad'
 import type { Operacion } from '../contrato/Operacion'
@@ -77,6 +78,8 @@ export interface FuenteDatos {
   comparar(foto: number): Promise<Comparacion>
   olvidarFotos(): Promise<void>
   ignorados(): Promise<Ignorado[]>
+  /** Quita el bloqueo por uso o dependencias, tras pedir que se cierren los programas de `cerrar`. No borra nada. */
+  liberar(capa: number, cerrar: number[]): Promise<Liberacion>
   /** Deja de sugerir una capa. */
   ignorar(capa: number): Promise<void>
   noIgnorar(ignorado: number): Promise<void>

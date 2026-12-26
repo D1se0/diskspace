@@ -23,7 +23,7 @@ use diskspace_core::{
     Textos, TipoUbicacion, Ubicacion, ZonaVista, ruta_visible,
 };
 use diskspace_evidence::{Sistema, contexto};
-use diskspace_platform::{describir, equipo};
+use diskspace_platform::{SinFreno, describir, equipo};
 use diskspace_scan::{Analisis, Clase, Control, Indice, Opciones, Progreso, analizar};
 use diskspace_store::Silenciado;
 use std::collections::HashMap;
@@ -54,6 +54,8 @@ struct Resultado {
     mirado: Instant,
     /// Lo retirado desde este análisis, por si vuelve.
     quitados: HashMap<PathBuf, Vec<Indice>>,
+    /// Donde la persona ha quitado el bloqueo. Vale para este análisis.
+    liberados: Vec<PathBuf>,
 }
 
 /// Cómo se abre el registro de operaciones.
@@ -174,6 +176,7 @@ impl Sesion {
             }
             *c = Some(Arc::clone(&control));
         }
+        let _rapido = SinFreno::pedir();
         let r = self.recorrer(ruta, &control, avisar);
         *cerrojo(&self.control) = None;
         r
@@ -294,6 +297,7 @@ impl Sesion {
             ahora,
             mirado: Instant::now(),
             quitados: HashMap::new(),
+            liberados: Vec::new(),
         });
         Ok(resumen)
     }

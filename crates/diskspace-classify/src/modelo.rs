@@ -38,10 +38,24 @@ pub struct Consultado<'a> {
     pub regla: Option<&'a Regla>,
 }
 
+/// Un punto concreto del que depende algo de fuera.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Senal {
+    /// Qué se menciona.
+    pub ruta: PathBuf,
+    /// También se depende de lo que contiene.
+    pub hereda: bool,
+}
+
 /// Busca evidencias en el sistema: procesos, paquetes, servicios.
 pub trait Comprobador {
     /// Evidencias externas de una unidad.
     fn comprobar(&self, u: &Consultado<'_>) -> Vec<Evidencia>;
+    /// De qué partes de la unidad dependen otros. `None` si no se sabe: entonces
+    /// se da por mencionada entera.
+    fn localizar(&self, _u: &Consultado<'_>) -> Option<Vec<Senal>> {
+        None
+    }
     /// Evidencias que solo se buscan al abrir una ficha.
     fn detallar(&self, _u: &Consultado<'_>) -> Vec<Evidencia> {
         Vec::new()
@@ -83,6 +97,14 @@ pub struct Modelo {
     motivos: Vec<Option<Motivo>>,
     /// Veredicto de cada unidad sin contar lo protegido que contenga.
     propios: Vec<Veredicto>,
+    /// El veredicto de lo que nadie menciona, si se sabe qué se menciona.
+    apartes: Vec<Option<Veredicto>>,
+    /// Lo mencionado y las carpetas que lo contienen, dentro de su unidad.
+    senalados: HashSet<Indice>,
+    /// Lo mencionado con todo lo que contiene.
+    heredan: HashSet<Indice>,
+    /// Lo que la persona ha desbloqueado.
+    liberados: HashSet<Indice>,
     /// El más prudente de lo que otras unidades recortan dentro de una carpeta.
     recortes: HashMap<Indice, Veredicto>,
     /// Carpetas con algo dentro que no se pudo leer.
@@ -207,10 +229,29 @@ impl Modelo {
         ahora: i64,
         maximo: bool,
     ) -> Self {
+        Self::con_liberados(a, c, catalogo, comprobador, ahora, maximo, &[])
+    }
+
+    /// Como [`Self::nuevo`], con partes en las que la persona ha quitado el bloqueo
+    /// por uso o dependencias. Pasan a «Decide tú»; lo abierto y lo protegido no.
+    #[must_use]
+    pub fn con_liberados(
+        a: &Arbol,
+        c: &Contexto,
+        catalogo: &Catalogo,
+        comprobador: &dyn Comprobador,
+        ahora: i64,
+        maximo: bool,
+        liberados: &[Indice],
+    ) -> Self {
         let clas = Clasificacion::nueva(a, c, catalogo);
         let mut m = Self {
             evidencias: Vec::with_capacity(clas.unidades.len()),
             propios: Vec::new(),
+            apartes: Vec::new(),
+            senalados: HashSet::new(),
+            heredan: HashSet::new(),
+            liberados: liberados.iter().copied().collect(),
             motivos: Vec::new(),
             recortes: HashMap::new(),
             incompletas: incompletas(a),
@@ -226,12 +267,44 @@ impl Modelo {
             clas,
         };
         let mut veredictos = Vec::with_capacity(m.clas.unidades.len());
-        for u in &m.clas.unidades {
+        for k in 0..m.clas.unidades.len() {
+            let u = &m.clas.unidades[k];
             let regla = u.regla.map(|r| &catalogo.reglas[r]);
             let (ev, propio) = m.evaluar(a, c, u, regla, comprobador);
-            veredictos.push(decidir(regla.map(|r| r.base_verdict), &ev));
+            let base = regla.map(|r| r.base_verdict);
+            let (aparte, senales) = if localizable(regla.is_some(), u, &ev) {
+                let resto: Vec<Evidencia> = ev
+                    .iter()
+                    .filter(|e| {
+                        !(externa(e.tipo) && e.estado == E::EnContra) && e.tipo != T::Proteccion
+                    })
+                    .cloned()
+                    .collect();
+                let s = comprobador.localizar(&Consultado {
+                    arbol: a,
+                    nodo: u.nodo,
+                    ruta: a.ruta(u.nodo),
+                    regla,
+                });
+                (s.is_some().then(|| decidir(base, &resto)), s)
+            } else {
+                (None, None)
+            };
+            let libre = |v: Veredicto| {
+                if v == Veredicto::EnUso && !abierta(&ev) && m.liberado(a, u.nodo) {
+                    Veredicto::DecideTu
+                } else {
+                    v
+                }
+            };
+            veredictos.push(libre(decidir(base, &ev)));
+            let propio = libre(propio);
+            let raiz = u.nodo;
+            m.senalar(a, raiz, senales.unwrap_or_default());
+            let u = &m.clas.unidades[k];
             m.evidencias.push(ev);
             m.propios.push(propio);
+            m.apartes.push(aparte);
             m.motivos
                 .push(proteccion::protegida(&c.de_nodo(a, u.nodo), c));
         }
@@ -309,6 +382,43 @@ impl Modelo {
         let propio = decidir(base, &ev);
         ev.insert(0, self.proteccion_de(a, u.nodo));
         (ev, propio)
+    }
+
+    fn senalar(&mut self, a: &Arbol, raiz: Indice, senales: Vec<Senal>) {
+        for s in senales {
+            // Lo que no salió en el análisis se apunta en la carpeta que lo tendría.
+            let Some(i) = s.ruta.ancestors().find_map(|r| a.buscar(r)) else {
+                continue;
+            };
+            let dentro = std::iter::successors(Some(i), |j| a.padre(*j)).any(|j| j == raiz);
+            // Quien contiene a la unidad la contiene entera.
+            let i = if dentro { i } else { raiz };
+            if s.hereda {
+                self.heredan.insert(i);
+            }
+            let mut j = Some(i);
+            while let Some(k) = j {
+                self.senalados.insert(k);
+                j = a.padre(k).filter(|_| k != raiz);
+            }
+        }
+    }
+
+    /// ¿Depende alguien de esto, o de una carpeta de su unidad que lo contiene?
+    fn hereda(&self, a: &Arbol, i: Indice, raiz: Indice) -> bool {
+        let mut j = Some(i);
+        while let Some(k) = j {
+            if self.heredan.contains(&k) {
+                return true;
+            }
+            j = a.padre(k).filter(|_| k != raiz);
+        }
+        false
+    }
+
+    fn liberado(&self, a: &Arbol, i: Indice) -> bool {
+        !self.liberados.is_empty()
+            && std::iter::successors(Some(i), |j| a.padre(*j)).any(|j| self.liberados.contains(&j))
     }
 
     /// ¿Hay algo protegido dentro?
@@ -509,7 +619,14 @@ impl Modelo {
         let v: Vista<'_> = a.ver(i);
         let t = self.clas.neto(a, i);
         let carpeta = v.es(marca::CARPETA);
-        let mut veredicto = self.propios[k];
+        let raiz = self.clas.unidades[k].nodo;
+        let mut veredicto = match self.apartes[k] {
+            Some(v) if !self.senalados.contains(&i) && !self.hereda(a, i, raiz) => v,
+            _ => self.propios[k],
+        };
+        if veredicto == Veredicto::EnUso && !abierta(&self.evidencias[k]) && self.liberado(a, i) {
+            veredicto = Veredicto::DecideTu;
+        }
         if self.clas.protegido.contains_key(&i)
             || proteccion::protegida(&c.de_nodo(a, i), c).is_some()
         {
@@ -852,6 +969,23 @@ impl Modelo {
                     None => self.proteccion_de(a, nodo),
                 };
             }
+            // Y quién lo menciona a él, si se sabe.
+            if self.apartes[k].is_some() && !self.hereda(a, nodo, u.nodo) {
+                evidencias.retain(|e| {
+                    e.tipo != T::Referencia
+                        && !(e.tipo == T::Propietario && e.estado == E::EnContra)
+                });
+                evidencias.extend(
+                    comp.comprobar(&Consultado {
+                        arbol: a,
+                        nodo,
+                        ruta: a.ruta(nodo),
+                        regla: None,
+                    })
+                    .into_iter()
+                    .filter(|e| externa(e.tipo)),
+                );
+            }
         }
         if !grupo {
             let regla = regla.filter(|_| nodo == u.nodo);
@@ -870,8 +1004,14 @@ impl Modelo {
             }
         }
         // Lo que se descubre al abrir la ficha también cuenta.
+        let nodos = self.nodos(id);
+        let liberada = !nodos.is_empty() && nodos.iter().all(|i| self.liberado(a, *i));
         let veredicto = evidencias.iter().fold(capa.veredicto, |v, e| {
-            decidir(Some(v), std::slice::from_ref(e))
+            match decidir(Some(v), std::slice::from_ref(e)) {
+                // Lo que la persona ya ha aceptado no vuelve a bloquear.
+                Veredicto::EnUso if liberada && e.tipo != T::Abierto => v.max(Veredicto::DecideTu),
+                v => v,
+            }
         });
         let t = |f: fn(&Texto) -> &String, es: &str, en: &str| match regla {
             Some(r) => rellenar(r, catalogo, &nombre, f),
@@ -919,6 +1059,7 @@ impl Modelo {
                 Accion::OfficialTool { command } => Some(command.join(" ")),
                 Accion::Trash => None,
             }),
+            liberada,
         })
     }
 
@@ -962,6 +1103,24 @@ fn incompletas(a: &Arbol) -> HashSet<Indice> {
         }
     }
     v
+}
+
+/// Depende de quién está fuera, y se sabe a qué parte apunta.
+fn externa(t: T) -> bool {
+    matches!(t, T::Referencia | T::Propietario)
+}
+
+fn abierta(ev: &[Evidencia]) -> bool {
+    ev.iter()
+        .any(|e| e.tipo == T::Abierto && e.estado == E::EnContra)
+}
+
+/// Una carpeta corriente es la suma de lo que tiene; una reconocida, un todo.
+fn localizable(con_regla: bool, u: &Unidad, ev: &[Evidencia]) -> bool {
+    (!con_regla || u.contenedor)
+        && ev
+            .iter()
+            .any(|e| externa(e.tipo) && e.estado == E::EnContra)
 }
 
 fn gravedad(e: E) -> u8 {

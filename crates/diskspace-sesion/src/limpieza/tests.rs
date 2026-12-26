@@ -1,6 +1,6 @@
 use super::*;
 use diskspace_classify::{Contexto, So};
-use diskspace_core::{Capa, Consulta, EstadoElemento as E, Orden};
+use diskspace_core::{Capa, Consulta, EstadoElemento as E, MotivoLimpieza, Orden};
 use diskspace_pruebas::Caja;
 
 pub(crate) fn sesion(raiz: &Path) -> Sesion {
@@ -143,4 +143,59 @@ fn retirar_y_deshacer_actualiza_el_analisis() {
     nueva.analizar(&casa, &mut |_| {}).unwrap();
     assert_eq!(todas(&s), todas(&nueva));
     assert!(s.planificar(&[]).is_err() && s.planificar(&[u32::MAX]).is_err());
+}
+
+/// La persona quita un bloqueo por dependencias: se puede retirar, y sigue así
+/// después de otra operación. Con un programa dentro, primero hay que cerrarlo.
+#[test]
+fn quitar_un_bloqueo() {
+    let c = Caja::nueva().unwrap();
+    for r in ["package.json", "package-lock.json", "node_modules/x/i.js"] {
+        c.archivo(format!("ana/web/{r}"), 3_000).unwrap();
+    }
+    let clave = c.archivo("ana/.ssh/id_ed25519", 100).unwrap();
+    let nota = c.archivo("ana/Downloads/nota.txt", 100).unwrap();
+    let raiz = c.ruta().canonicalize().unwrap();
+    let s = sesion(&raiz);
+    let casa = raiz.join("ana");
+    s.analizar(&casa, &mut |_| {}).unwrap();
+    let ver = |r: &str| s.explicar(&casa.join(r)).unwrap();
+    let id = |r: &str| ver(r).0.id;
+    let modulos = "web/node_modules";
+    // Recién escrito: el proyecto está activo.
+    assert_eq!(ver(modulos).1.veredicto, Veredicto::EnUso);
+    let motivo = |r: &str| s.planificar(&[id(r)]).unwrap().elementos[0].motivo;
+    assert_eq!(motivo(modulos), Some(MotivoLimpieza::EnUso));
+
+    let abierto = casa.join(modulos).join("x/i.js");
+    let hijo = diskspace_pruebas::mantener_abierto(&abierto).unwrap();
+    let r = s.liberar(id(modulos), &[]).unwrap();
+    assert!(!r.liberada && !r.abiertos.is_empty(), "{r:?}");
+    assert!(r.abiertos.iter().all(|p| !p.cerrable), "no tiene ventana");
+    assert_eq!(motivo(modulos), Some(MotivoLimpieza::EnUso));
+    drop(hijo);
+
+    assert!(s.liberar(id(modulos), &[]).unwrap().liberada);
+    let f = ver(modulos).1;
+    assert!(f.liberada && f.veredicto == Veredicto::DecideTu, "{f:?}");
+    assert_eq!(motivo(modulos), None);
+    // Lo protegido no se desbloquea nunca.
+    assert_eq!(
+        s.liberar(id(".ssh"), &[]).unwrap_err().motivo,
+        MotivoLimpieza::Protegido
+    );
+    let p = s.planificar(&[id("Downloads/nota.txt")]).unwrap();
+    s.ejecutar(
+        p.id,
+        ModoLimpieza::Papelera,
+        &[p.elementos[0].id],
+        false,
+        &mut |_| {},
+    )
+    .unwrap();
+    assert!(!nota.exists() && clave.exists());
+    assert_eq!(ver(modulos).1.veredicto, Veredicto::DecideTu);
+    // Otro análisis empieza de cero.
+    s.analizar(&casa, &mut |_| {}).unwrap();
+    assert_eq!(ver(modulos).1.veredicto, Veredicto::EnUso);
 }

@@ -409,10 +409,18 @@ mod so {
         ) -> R<Lugar> {
             registrar(&Lugar::default())?;
             paso(Paso::Registrado);
-            if diskspace_platform::describir(o.ruta)?.id != o.id {
-                return Err(M::Cambiado.into());
+            // Con varios envíos a la vez, Windows puede elegir un nombre ya usado en la
+            // papelera. No mueve nada: basta con repetir.
+            for quedan in (0..3).rev() {
+                if diskspace_platform::describir(o.ruta)?.id != o.id {
+                    return Err(M::Cambiado.into());
+                }
+                match trash::delete(o.ruta) {
+                    Ok(()) => break,
+                    Err(e) if quedan > 0 && repetido(&e) => {}
+                    Err(e) => return Err(fallo(e)),
+                }
             }
-            trash::delete(o.ruta).map_err(fallo)?;
             paso(Paso::Movido);
             if let Some(l) = self.buscar(o) {
                 return Ok(l);
@@ -484,6 +492,11 @@ mod so {
     fn info(p: &Path) -> Option<PathBuf> {
         let n = p.file_name()?.to_str()?.strip_prefix("$R")?;
         Some(p.with_file_name(format!("$I{n}")))
+    }
+
+    /// `ERROR_ALREADY_EXISTS`.
+    fn repetido(e: &trash::Error) -> bool {
+        matches!(e, trash::Error::Os { code, .. } if *code as u32 == 0x8007_00B7)
     }
 
     fn fallo(e: trash::Error) -> Fallo {

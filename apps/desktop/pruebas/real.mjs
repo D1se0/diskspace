@@ -109,7 +109,7 @@ await prueba(`fluidez en ${win ? 'WebView2' : 'WebKitGTK'}`, async () => {
   const mide = (accion) => luego(`const [a, fin] = arguments, t = []; let sigue = true
     const cuadro = (x) => { t.push(x); sigue && requestAnimationFrame(cuadro) }; requestAnimationFrame(cuadro)
     setTimeout(() => {
-      const c = [...document.querySelectorAll('.capa')].find((e) => /Dependencias/.test(e.ariaLabel ?? e.getAttribute('aria-label')))
+      const c = [...document.querySelectorAll('.capa')].find((e) => /Dependencias de 3/.test(e.ariaLabel ?? e.getAttribute('aria-label')))
       if (a === 'abrir') c.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
       else dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     }, 60)
@@ -120,7 +120,7 @@ await prueba(`fluidez en ${win ? 'WebView2' : 'WebKitGTK'}`, async () => {
   return r.join('; ')
 })
 await prueba('abrir una capa enseña sus partes con nombre', async () => {
-  await js(`[...document.querySelectorAll('.capa')].find((e) => /Dependencias/.test(e.getAttribute('aria-label'))).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`)
+  await js(`[...document.querySelectorAll('.capa')].find((e) => /Dependencias de 3/.test(e.getAttribute('aria-label'))).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`)
   await espera(900); await foto('abierta')
   assert.match(await texto('.capas'), /tienda/)
   await boton('Volver'); await espera(600)
@@ -170,6 +170,22 @@ await prueba('proyectos, qué ha crecido, historial, ignorados e informe', async
   await seccion('informe'); await boton('Guardar informe'); await hasta('el informe', async () => /Guardado en/.test(await texto()))
   if (win) return win.informe()
   assert.ok(readdirSync(join(CASA, 'Descargas')).some((n) => /^diskspace-informe.*\.html$/.test(n)))
+})
+await prueba('quitar un bloqueo, retirar y deshacer', async () => {
+  const previo = huella()
+  await seccion('buscar')
+  await js('const c = document.querySelector("search input"); c.value = "zreciente"; c.dispatchEvent(new Event("input", { bubbles: true }))')
+  await hasta('el resultado', async () => /1 resultado/.test(await texto()))
+  await pulsa('//div[starts-with(@id,"fila-")]//span[contains(@class,"nombre")]/button')
+  await hasta('la ficha', async () => /En uso/.test(await texto('.ficha')))
+  await boton('Quitar el bloqueo…'); await hasta('el riesgo', async () => /Has trabajado hace poco en este proyecto/.test(await texto('.ficha'))); await foto('bloqueo')
+  await boton('Quitar el bloqueo'); await boton('Añadir a la bandeja')
+  await pulsa('//section[contains(@class,"ficha")]//button[normalize-space(.)="Revisar antes de mover"]')
+  await hasta('el plan', async () => /Has quitado su bloqueo/.test(await texto()))
+  await boton('Mover a la papelera'); await hasta('el resultado', async () => /Movido a la papelera/.test(await texto()))
+  assert.ok(previo.some((x) => /zreciente/.test(x) && !huella().includes(x)), 'se ha movido')
+  await espera(1000); await boton('Deshacer'); await hasta('la vuelta', async () => /Todo ha vuelto a su sitio/.test(await texto('body')))
+  assert.deepEqual(huella().toSorted(), previo.toSorted(), 'la carpeta queda idéntica')
 })
 await prueba('borrar para siempre exige mantener pulsado', async () => {
   await seccion('disco'); await boton('Revisar la propuesta'); await pulsa('//summary[normalize-space(.)="Borrar para siempre"]')

@@ -8,6 +8,7 @@ for p in tienda blog api; do
   mk "p/$p/package.json" 1K "2 months ago"; mk "p/$p/package-lock.json" 90K "2 months ago"; mk "p/$p/src/index.js" 40K "2 months ago"
   for i in $(seq 1 60); do mk "p/$p/node_modules/m$i/index.js" 3M "3 months ago"; done
 done
+mk p/reciente/package.json 1K now; mk p/reciente/package-lock.json 9K now; mk p/reciente/node_modules/zreciente/index.js 6M now
 for p in motor visor; do
   mk "p/$p/Cargo.toml" 1K "5 months ago"; mk "p/$p/Cargo.lock" 9K "5 months ago"; mk "p/$p/src/main.rs" 60K "5 months ago"
   mk "p/$p/target/debug/lib$p.rlib" 420M "5 months ago"

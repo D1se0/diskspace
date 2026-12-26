@@ -183,6 +183,10 @@ Para repetirlo: `scripts/probar-windows.sh`, `scripts/recorridos-windows.sh` y `
 
 | Dónde | Qué | Resultado |
 |---|---|---|
-| Linux y Windows 11 | Recorridos de la app empaquetada, con dos archivos propios borrados tras desbloquearlo | 10 de 11 en cada uno: desaparecen esos dos y nada más. **Falla el arranque:** 2,2 s en Linux y 3,0 en Windows; el límite es 2 |
+| Linux y Windows 11 | Recorridos de la app empaquetada, con dos archivos propios borrados tras desbloquearlo | 11 de 12 en cada uno: desaparecen esos dos y nada más; lo que estaba en uso se desbloquea, se retira y vuelve. **Falla el arranque:** 2,2 s en Linux y de 3,0 a 5,6 en Windows; el límite es 2 |
 | Windows 11 | Terminal: tres elementos propios, sin y con `--incluir-personal` | sin él no toca nada; con él los borra |
 | Windows 11 | Plan simulado mayor que el tope de la papelera del disco | aparta lo que no cabe antes de empezar |
+| Windows 11, app | Analizar `C:\` entero (479.000 elementos) hasta poder usar el mapa | antes 217 s; ahora 65 s la primera vez y 32 y 34 las siguientes |
+| Windows 11 | Preguntar quién tiene abierto cada archivo, en ese disco | de 72 s a entre 0,4 y 0,8 |
+| Windows 11, app | Un programa con ventana tiene abierto un vídeo | lo nombra, le pide que se cierre, se cierra y el vídeo queda desbloqueado |
+| Windows 11 | Disco con dos accesos directos rotos | la carpeta de 9,5 GB pasa de «En uso» a «Decide tú» |
